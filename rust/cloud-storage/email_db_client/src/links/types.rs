@@ -23,7 +23,7 @@ impl DbUserProvider {
 pub struct DbLink {
     pub id: Uuid,
     pub macro_id: String,
-    pub fusionauth_user_id: String,
+    pub appwrite_user_id: String,
     pub email_address: String,
     pub provider: DbUserProvider,
     pub is_sync_active: bool,
@@ -39,7 +39,7 @@ impl From<models_email::email::service::link::Link> for DbLink {
         Self {
             id: service_link.id,
             macro_id: service_link.macro_id.to_string(),
-            fusionauth_user_id: service_link.fusionauth_user_id,
+            appwrite_user_id: service_link.appwrite_user_id,
             email_address: service_link
                 .email_address
                 .0
@@ -66,7 +66,7 @@ impl TryFrom<DbLink> for models_email::email::service::link::Link {
         let DbLink {
             id,
             macro_id,
-            fusionauth_user_id,
+            appwrite_user_id,
             email_address,
             provider,
             is_sync_active,
@@ -79,7 +79,7 @@ impl TryFrom<DbLink> for models_email::email::service::link::Link {
         Ok(models_email::email::service::link::Link {
             id,
             macro_id: MacroUserIdStr::try_from(macro_id)?,
-            fusionauth_user_id,
+            appwrite_user_id,
             email_address: EmailStr::try_from(email_address)?,
             provider: match provider {
                 DbUserProvider::Gmail => UserProvider::Gmail,

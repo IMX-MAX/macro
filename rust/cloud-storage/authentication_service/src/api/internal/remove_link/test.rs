@@ -43,7 +43,7 @@ fn find_idp_link_returns_none_when_absent() {
 async fn it_deserializes_linked_email_query_param() {
     let mut url: Url = "https://test.com".parse().unwrap();
     url.query_pairs_mut()
-        .append_pair("fusionauth_user_id", "fa-user-1")
+        .append_pair("appwrite_user_id", "fa-user-1")
         .append_pair("linked_email", "gabtest1@macro.com")
         .append_pair("idp_name", "google_gmail");
 
@@ -58,7 +58,7 @@ async fn it_deserializes_linked_email_query_param() {
             .await
             .expect("query params should deserialize");
 
-    assert_eq!(params.fusionauth_user_id, "fa-user-1");
+    assert_eq!(params.appwrite_user_id, "fa-user-1");
     assert_eq!(params.linked_email, "gabtest1@macro.com");
     assert_eq!(params.idp_name, "google_gmail");
 }

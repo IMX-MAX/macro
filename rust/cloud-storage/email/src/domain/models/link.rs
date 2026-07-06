@@ -20,7 +20,7 @@ impl UserProvider {
 pub struct Link {
     pub id: Uuid,
     pub macro_id: MacroUserIdStr<'static>,
-    pub fusionauth_user_id: String,
+    pub appwrite_user_id: String,
     pub email_address: EmailStr<'static>,
     pub provider: UserProvider,
     pub is_sync_active: bool,

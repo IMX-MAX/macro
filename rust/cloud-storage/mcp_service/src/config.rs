@@ -1,9 +1,5 @@
 //! Configuration for the MCP server, loaded via the standard `macro_config`
 //! pattern so it gets a `doppler_config` validation binary.
-//!
-//! All required env vars are declared here as typed fields. The
-//! `doppler_config` binary loads this `Config` from Doppler for both the dev
-//! and prod environments, surfacing any missing or mistyped values at CI time.
 
 use anyhow::Context;
 use database_env_vars::DatabaseUrl;
@@ -29,19 +25,15 @@ env_vars! {
     /// Public URL this MCP server is served from (used for OAuth callbacks and
     /// the allowed-hosts list).
     pub struct McpPublicUrl;
-    /// FusionAuth base URL.
-    pub struct FusionauthBaseUrl;
-    /// FusionAuth client id.
-    pub struct FusionauthClientId;
-    /// FusionAuth tenant id.
-    pub struct FusionauthTenantId;
-    /// Secrets Manager secret name for the FusionAuth API key.
-    pub struct FusionauthApiKeySecretKey;
-    /// Secrets Manager secret name for the FusionAuth client secret.
-    pub struct FusionauthClientSecretKey;
+    /// Appwrite project ID.
+    pub struct AppwriteProjectId;
+    /// Appwrite server API key.
+    pub struct AppwriteApiKey;
+    /// Appwrite base URL.
+    pub struct AppwriteBaseUrl;
     /// Google OAuth client id.
     pub struct GoogleClientId;
-    /// Secrets Manager secret name for the Google OAuth client secret.
+    /// Google OAuth client secret key.
     pub struct GoogleClientSecretKey;
     /// Redis URL used by the MCP auth proxy for in-flight OAuth state.
     pub struct RedisUrl;
@@ -73,11 +65,9 @@ pub struct Config {
     pub document_storage_service_cloudfront_signer_private_key_secret_name:
         DocumentStorageServiceCloudfrontSignerPrivateKeySecretName,
     pub mcp_public_url: McpPublicUrl,
-    pub fusionauth_base_url: FusionauthBaseUrl,
-    pub fusionauth_client_id: FusionauthClientId,
-    pub fusionauth_tenant_id: FusionauthTenantId,
-    pub fusionauth_api_key_secret_key: FusionauthApiKeySecretKey,
-    pub fusionauth_client_secret_key: FusionauthClientSecretKey,
+    pub appwrite_project_id: AppwriteProjectId,
+    pub appwrite_api_key: AppwriteApiKey,
+    pub appwrite_base_url: AppwriteBaseUrl,
     pub google_client_id: GoogleClientId,
     pub google_client_secret_key: GoogleClientSecretKey,
     pub redis_url: RedisUrl,

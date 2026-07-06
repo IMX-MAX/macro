@@ -2,7 +2,7 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TokenCacheKey {
     /// The FusionAuth user ID.
-    pub fusion_user_id: String,
+    pub appwrite_user_id: String,
     /// The linked email address — what FusionAuth stores as `display_name` on
     /// the IdP link. This is what discriminates one Gmail account from
     /// another when a single FA user has multiple Google IdP links (e.g. a
@@ -15,12 +15,12 @@ pub struct TokenCacheKey {
 impl TokenCacheKey {
     /// Create a new TokenCacheKey.
     pub fn new(
-        fusion_user_id: impl Into<String>,
+        appwrite_user_id: impl Into<String>,
         email_address: impl Into<String>,
         provider: impl Into<String>,
     ) -> Self {
         Self {
-            fusion_user_id: fusion_user_id.into(),
+            appwrite_user_id: appwrite_user_id.into(),
             email_address: email_address.into(),
             provider: provider.into(),
         }
@@ -30,7 +30,7 @@ impl TokenCacheKey {
     pub fn to_redis_key(&self) -> String {
         format!(
             "gmail_token:{}:{}:{}",
-            self.provider, self.fusion_user_id, self.email_address
+            self.provider, self.appwrite_user_id, self.email_address
         )
     }
 }

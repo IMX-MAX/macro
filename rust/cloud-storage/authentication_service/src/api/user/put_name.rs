@@ -24,7 +24,7 @@ use model::user::{PutUserNameQueryParams, UserContext};
         ),
         params(PutUserNameQueryParams),
     )]
-#[tracing::instrument(skip(ctx, user_context), fields(user_id = user_context.user_id, macro_user_id = user_context.fusion_user_id))]
+#[tracing::instrument(skip(ctx, user_context), fields(user_id = user_context.user_id, macro_user_id = user_context.appwrite_user_id))]
 pub async fn handler(
     State(ctx): State<ApiContext>,
     Query(params): Query<PutUserNameQueryParams>,
@@ -34,7 +34,7 @@ pub async fn handler(
 
     update_user_name(
         &ctx.db,
-        &user_context.fusion_user_id,
+        &user_context.appwrite_user_id,
         params.first_name,
         params.last_name,
     )

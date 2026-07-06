@@ -40,13 +40,13 @@ impl EmailPgRepo {
 
     pub async fn link_by_fusionauth_email_provider(
         &self,
-        fusionauth_user_id: &str,
+        appwrite_user_id: &str,
         email_address: &str,
         provider: UserProvider,
     ) -> Result<Option<Link>, sqlx::Error> {
         link::link_by_fusionauth_email_provider(
             &self.pool,
-            fusionauth_user_id,
+            appwrite_user_id,
             email_address,
             provider,
         )
@@ -92,11 +92,11 @@ impl EmailRepo for EmailPgRepo {
 
     async fn link_by_fusionauth_and_macro_id(
         &self,
-        fusionauth_user_id: &str,
+        appwrite_user_id: &str,
         macro_id: MacroUserIdStr<'_>,
         provider: UserProvider,
     ) -> Result<Option<Link>, Self::Err> {
-        link::link_by_fusionauth_and_macro_id(&self.pool, fusionauth_user_id, macro_id, provider)
+        link::link_by_fusionauth_and_macro_id(&self.pool, appwrite_user_id, macro_id, provider)
             .await
     }
 

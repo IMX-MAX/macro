@@ -103,19 +103,10 @@ async fn main() -> anyhow::Result<()> {
         .get_maybe_secret_value(config.environment, MacroApiTokenPrivateSecretKey::new()?)
         .await?;
 
-    let fusionauth_api_key = match config.environment {
-        Environment::Local => config.fusionauth_api_key_secret_key.to_string().clone(),
+    let appwrite_api_key = match config.environment {
+        Environment::Local => config.appwrite_api_key.to_string().clone(),
         _ => secretsmanager_client
-            .get_secret_value(&config.fusionauth_api_key_secret_key)
-            .await
-            .context("unable to get secret")?
-            .to_string(),
-    };
-
-    let fusionauth_client_secret = match config.environment {
-        Environment::Local => config.fusionauth_client_secret_key.to_string().clone(),
-        _ => secretsmanager_client
-            .get_secret_value(&config.fusionauth_client_secret_key)
+            .get_secret_value(&config.appwrite_api_key)
             .await
             .context("unable to get secret")?
             .to_string(),
@@ -139,17 +130,15 @@ async fn main() -> anyhow::Result<()> {
             .to_string(),
     };
 
-    let auth_client = fusionauth::FusionAuthClient::new(
-        config.fusionauth_tenant_id.to_string(),
-        fusionauth_api_key,
-        config.fusionauth_client_id.to_string().clone(),
-        fusionauth_client_secret,
-        config.fusionauth_base_url.to_string().clone(),
-        config.fusionauth_oauth_redirect_uri.to_string().clone(),
+    let auth_client = appwrite::AppwriteClient::new(
+        config.appwrite_project_id.to_string(),
+        appwrite_api_key,
+        config.appwrite_base_url.to_string().clone(),
+        config.appwrite_oauth_redirect_uri.to_string().clone(),
         config.google_client_id.to_string().clone(),
         google_client_secret,
     );
-    tracing::trace!("initialized auth client");
+    tracing::trace!("initialized appwrite auth client");
 
     let document_storage_service_client = DocumentStorageServiceClient::new(
         config.service_internal_auth_key.to_string().clone(),

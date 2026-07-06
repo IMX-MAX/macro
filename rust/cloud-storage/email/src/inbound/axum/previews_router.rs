@@ -79,7 +79,7 @@ where
             (status = 500, body=ErrorResponse),
     )
 )]
-#[tracing::instrument(skip(links, macro_user, service), fields(user_id=macro_user.macro_user_id.as_ref(), fusionauth_user_id=macro_user.user_context.fusion_user_id))]
+#[tracing::instrument(skip(links, macro_user, service), fields(user_id=macro_user.macro_user_id.as_ref(), appwrite_user_id=macro_user.user_context.appwrite_user_id))]
 async fn cursor_handler<T: EmailService>(
     State(service): State<EmailRouterState<T>>,
     Cached(macro_user): Cached<MacroUserExtractor>,

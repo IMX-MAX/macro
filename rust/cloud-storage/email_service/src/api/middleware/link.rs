@@ -26,7 +26,7 @@ pub(in crate::api) async fn attach_link_context<U: EmailService>(
         .insert(models_email::email::service::link::Link {
             id: link.id,
             macro_id: link.macro_id.clone(),
-            fusionauth_user_id: link.fusionauth_user_id.clone(),
+            appwrite_user_id: link.appwrite_user_id.clone(),
             email_address: link.email_address.clone(),
             provider,
             is_sync_active: link.is_sync_active,

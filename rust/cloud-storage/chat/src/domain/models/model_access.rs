@@ -5,13 +5,11 @@
 
 /// The chat models offered to users, best-first.
 pub const CHAT_MODELS: &[&str] = &[
-    "anthropic/claude-opus-4-8",
-    "anthropic/claude-haiku-4-5",
-    "anthropic/claude-opus-4-7",
-    "anthropic/claude-sonnet-4-6",
-    "openai/gpt-5.5",
-    "openai/gpt-5-mini",
+    "mistral/mistral-large-latest",
+    "mistral/mistral-medium-latest",
+    "mistral/mistral-small-latest",
+    "mistral/codestral-latest",
 ];
 
 /// The only model available to free (non-professional) users.
-pub const FREE_MODEL: &str = "anthropic/claude-haiku-4-5";
+pub const FREE_MODEL: &str = "mistral/mistral-small-latest";

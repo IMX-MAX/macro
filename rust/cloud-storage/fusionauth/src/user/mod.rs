@@ -94,14 +94,14 @@ impl FusionAuthClient {
     #[tracing::instrument(skip(self), fields(application_id=%self.client_id, fusion_auth_base_url=%self.fusion_auth_base_url))]
     pub async fn register_user_from_email(&self, email: &str) -> Result<()> {
         // Get the fusionauth user id for the email
-        let fusionauth_user_id =
+        let appwrite_user_id =
             get::get_user_id_by_email(&self.auth_client, &self.fusion_auth_base_url, email).await?;
 
         // Register the user
         register::register_user(
             &self.auth_client,
             &self.fusion_auth_base_url,
-            &fusionauth_user_id,
+            &appwrite_user_id,
             register::RegisterUserRequest {
                 registration: register::Registration {
                     application_id: Cow::Borrowed(&self.client_id),

@@ -227,7 +227,7 @@ impl Auth for StubAuth {
 
     async fn link_user(
         &self,
-        _fusionauth_user_id: &uuid::Uuid,
+        _appwrite_user_id: &uuid::Uuid,
         _idp_id: &str,
         _github_user_id: &str,
         _username: &str,
@@ -246,7 +246,7 @@ impl Auth for StubAuth {
 
     async fn retreive_access_token(
         &self,
-        _fusionauth_user_id: &uuid::Uuid,
+        _appwrite_user_id: &uuid::Uuid,
         _github_idp_id: &str,
     ) -> Result<GithubAccessToken, Self::Err> {
         Ok(GithubAccessToken::new(self.access_token.clone()))
@@ -440,7 +440,7 @@ fn test_link(user_id: &MacroUserId<Lowercase<'static>>) -> GithubLink {
     GithubLink {
         id: uuid::Uuid::nil(),
         macro_id: MacroUserIdStr((*user_id).clone()),
-        fusionauth_user_id: uuid::Uuid::nil(),
+        appwrite_user_id: uuid::Uuid::nil(),
         github_username: "octocat".to_string(),
         github_user_id: "1".to_string(),
         created_at: Utc::now(),

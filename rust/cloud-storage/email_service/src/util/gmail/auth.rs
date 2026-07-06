@@ -77,7 +77,7 @@ async fn record_token_health(
         Err(e) if is_reauth_required_error(&e) => {
             tracing::warn!(
                 link_id = %link.id,
-                fusionauth_user_id = %link.fusionauth_user_id,
+                appwrite_user_id = %link.appwrite_user_id,
                 "Gmail grant no longer yields a token - marking link as needing reauth"
             );
 
@@ -142,7 +142,7 @@ pub async fn fetch_gmail_access_token_from_link(
     auth_service_client: &AuthServiceClient,
 ) -> anyhow::Result<String> {
     let key = TokenCacheKey::new(
-        &link.fusionauth_user_id,
+        &link.appwrite_user_id,
         link.email_address.0.as_ref(),
         link.provider.as_str(),
     );
@@ -158,7 +158,7 @@ pub async fn fetch_gmail_access_token_from_link_no_cache(
     auth_service_client: &AuthServiceClient,
 ) -> anyhow::Result<String> {
     let key = TokenCacheKey::new(
-        &link.fusionauth_user_id,
+        &link.appwrite_user_id,
         link.email_address.0.as_ref(),
         link.provider.as_str(),
     );
@@ -182,7 +182,7 @@ pub async fn fetch_gmail_token_usercontext_response(
     auth_service_client: &AuthServiceClient,
 ) -> Result<String, Response> {
     let key = TokenCacheKey::new(
-        &user_context.fusion_user_id,
+        &user_context.appwrite_user_id,
         MacroUserIdStr::parse_from_str(&user_context.user_id)
             .map(|id| id.email_str().to_string())
             .map_err(|e| {
@@ -222,7 +222,7 @@ pub async fn fetch_gmail_token_no_cache(
     auth_service_client: &AuthServiceClient,
 ) -> Result<String, Response> {
     let key = TokenCacheKey::new(
-        &user_context.fusion_user_id,
+        &user_context.appwrite_user_id,
         MacroUserIdStr::parse_from_str(&user_context.user_id)
             .map(|id| id.email_str().to_string())
             .map_err(|e| {

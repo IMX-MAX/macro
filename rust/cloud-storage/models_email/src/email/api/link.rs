@@ -87,7 +87,7 @@ pub struct Link {
     pub id: Uuid,
     #[schema(value_type = String)]
     pub macro_id: MacroUserIdStr<'static>,
-    pub fusionauth_user_id: String,
+    pub appwrite_user_id: String,
     #[schema(value_type = String)]
     pub email_address: EmailStr<'static>,
     /// The inbox's own profile photo (its self-contact's SFS photo), if synced.
@@ -114,7 +114,7 @@ impl Link {
         Link {
             id: source.id,
             macro_id: source.macro_id,
-            fusionauth_user_id: source.fusionauth_user_id,
+            appwrite_user_id: source.appwrite_user_id,
             email_address: source.email_address,
             photo_url,
             provider: UserProvider::from(source.provider),

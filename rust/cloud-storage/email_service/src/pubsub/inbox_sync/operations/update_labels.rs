@@ -206,7 +206,7 @@ pub async fn add_message_labels(
             email_db_client::messages::update::update_message_read_status(
                 &mut tx,
                 message_db_id,
-                &link.fusionauth_user_id,
+                &link.appwrite_user_id,
                 false,
             )
             .await
@@ -268,7 +268,7 @@ pub async fn remove_message_labels(
             email_db_client::messages::update::update_message_read_status(
                 &mut tx,
                 message_db_id,
-                &link.fusionauth_user_id,
+                &link.appwrite_user_id,
                 true,
             )
             .await

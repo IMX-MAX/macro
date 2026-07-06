@@ -38,7 +38,7 @@ impl ReferralRepo for PgReferralRepo {
         &self,
         user_id: &MacroUserId<Lowercase<'a>>,
     ) -> Result<ReferralCode, Self::Err> {
-        let fusion_user_id = sqlx::query!(
+        let appwrite_user_id = sqlx::query!(
             r#"
                 SELECT macro_user_id FROM "User"
                 WHERE id = $1
@@ -51,7 +51,7 @@ impl ReferralRepo for PgReferralRepo {
 
         // convert to referral code
         Ok(ReferralCode(
-            self.short_uuid_converter.from_uuid(&fusion_user_id),
+            self.short_uuid_converter.from_uuid(&appwrite_user_id),
         ))
     }
 
@@ -150,7 +150,7 @@ impl ReferralRepo for PgReferralRepo {
         &self,
         referral_code: &ReferralCode,
     ) -> Result<String, Self::Err> {
-        let fusion_user_id =
+        let appwrite_user_id =
             referral_code_to_uuid(referral_code).map_err(|e| sqlx::Error::Decode(Box::new(e)))?;
 
         sqlx::query!(
@@ -158,7 +158,7 @@ impl ReferralRepo for PgReferralRepo {
             SELECT stripe_customer_id FROM macro_user
             WHERE id = $1
         "#,
-            fusion_user_id,
+            appwrite_user_id,
         )
         .map(|s| s.stripe_customer_id)
         .fetch_one(&self.pool)

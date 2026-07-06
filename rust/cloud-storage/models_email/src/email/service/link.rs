@@ -9,7 +9,7 @@ pub struct Link {
     pub id: Uuid,
     #[schema(value_type = String)]
     pub macro_id: MacroUserIdStr<'static>,
-    pub fusionauth_user_id: String,
+    pub appwrite_user_id: String,
     #[schema(value_type = String)]
     pub email_address: EmailStr<'static>,
     pub provider: UserProvider,

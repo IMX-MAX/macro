@@ -73,7 +73,7 @@ pub async fn handler(
     let message_replying_to = email_db_client::messages::get_simple_messages::get_simple_message(
         &ctx.db,
         &draft_id,
-        &link.fusionauth_user_id,
+        &link.appwrite_user_id,
     )
     .await?
     .ok_or(DeleteDraftError::NotFound(draft_id))?;

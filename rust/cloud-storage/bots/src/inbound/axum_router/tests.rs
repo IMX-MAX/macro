@@ -287,7 +287,7 @@ impl EntityAccessService for TestAccessService {
 fn user_extension() -> Extension<UserContext> {
     Extension(UserContext {
         user_id: "macro|bot-admin@example.com".to_string(),
-        fusion_user_id: "fusion-user".to_string(),
+        appwrite_user_id: "fusion-user".to_string(),
         permissions: None,
         organization_id: None,
     })
@@ -300,7 +300,7 @@ fn router(service: TestBotService, role: EntityParticipantRole) -> Router {
 fn user_context(user_id: &str) -> Extension<UserContext> {
     Extension(UserContext {
         user_id: user_id.to_string(),
-        fusion_user_id: "fusion-user".to_string(),
+        appwrite_user_id: "fusion-user".to_string(),
         permissions: None,
         organization_id: None,
     })

@@ -38,15 +38,15 @@ pub async fn promote_link_to_shared(
     organization_id: Option<i32>,
 ) -> anyhow::Result<PromotedSharedInbox> {
     let mailbox_macro_id = format!("macro|{mailbox_email}");
-    let fusionauth_user_id = macro_uuid::generate_uuid_v7();
-    let stripe_customer_id = format!("cus_shared_{fusionauth_user_id}");
+    let appwrite_user_id = macro_uuid::generate_uuid_v7();
+    let stripe_customer_id = format!("cus_shared_{appwrite_user_id}");
 
     sqlx::query!(
         r#"
         INSERT INTO macro_user (id, username, email, stripe_customer_id)
         VALUES ($1, $2, $3, $4)
         "#,
-        &fusionauth_user_id,
+        &appwrite_user_id,
         &mailbox_macro_id,
         mailbox_email,
         stripe_customer_id,
@@ -59,7 +59,7 @@ pub async fn promote_link_to_shared(
         INSERT INTO macro_user_email_verification (macro_user_id, email, is_verified)
         VALUES ($1, $2, true)
         "#,
-        &fusionauth_user_id,
+        &appwrite_user_id,
         mailbox_email,
     )
     .execute(&mut *conn)
@@ -72,7 +72,7 @@ pub async fn promote_link_to_shared(
         "#,
         &mailbox_macro_id,
         mailbox_email,
-        &fusionauth_user_id,
+        &appwrite_user_id,
         organization_id,
     )
     .execute(&mut *conn)
@@ -127,7 +127,7 @@ pub async fn promote_link_to_shared(
 
     Ok(PromotedSharedInbox {
         mailbox_macro_id,
-        mailbox_fusion_id: fusionauth_user_id,
+        mailbox_fusion_id: appwrite_user_id,
         link_id: existing_link_id,
     })
 }
@@ -158,7 +158,7 @@ pub async fn is_promoted_shared_mailbox(
 /// `promoted_shared_mailboxes` marker; the backing `macro_user` row is removed explicitly.
 /// No-op (returning `None`) when `macro_id` is not a promoted mailbox; otherwise returns
 /// the deleted `macro_user.id`, which callers can match against a link's
-/// `fusionauth_user_id` to recognize the mailbox's relocated FusionAuth stub.
+/// `appwrite_user_id` to recognize the mailbox's relocated FusionAuth stub.
 #[tracing::instrument(skip(conn), err)]
 pub async fn delete_promoted_mailbox_user(
     conn: &mut sqlx::PgConnection,

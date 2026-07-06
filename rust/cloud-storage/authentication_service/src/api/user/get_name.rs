@@ -28,7 +28,7 @@ pub async fn handler(
     State(ctx): State<ApiContext>,
     user_context: Extension<UserContext>,
 ) -> Result<Response, Response> {
-    let user_name = get_user_name(&ctx.db, &user_context.fusion_user_id)
+    let user_name = get_user_name(&ctx.db, &user_context.appwrite_user_id)
         .await
         .map_err(|e| {
             tracing::error!(error=?e, user_context.user_id, "failed to update user name");

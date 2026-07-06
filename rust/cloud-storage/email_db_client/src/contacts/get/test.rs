@@ -17,7 +17,7 @@ use std::collections::HashMap;
     fixtures(path = "../../../fixtures", scripts("fetch_contacts_two_links"))
 )]
 async fn fetch_contacts_unions_across_links_for_one_user(pool: Pool<Postgres>) -> Result<()> {
-    let links = crate::links::get::fetch_links_by_fusionauth_user_id(&pool, "fa-multi").await?;
+    let links = crate::links::get::fetch_links_by_appwrite_user_id(&pool, "fa-multi").await?;
     assert_eq!(links.len(), 2, "user owns two inboxes");
 
     let mut contacts: HashMap<Uuid, Vec<ContactInfoWithInteraction>> = HashMap::new();

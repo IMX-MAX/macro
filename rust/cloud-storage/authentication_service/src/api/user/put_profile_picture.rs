@@ -38,7 +38,7 @@ pub async fn handler(
 ) -> Result<Response, Response> {
     update_profile_picture(
         &ctx.db,
-        &user_context.fusion_user_id,
+        &user_context.appwrite_user_id,
         &params.url,
         "000",
     )

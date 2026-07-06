@@ -9,7 +9,7 @@ use macro_db_client::user::organization::{
 /// Returns the (user_id, Option<organization_id>)
 #[tracing::instrument(skip(db, stripe_client))]
 pub async fn create_user(
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
     username: &str,
     email: &str,
     is_verified: bool,
@@ -38,7 +38,7 @@ pub async fn create_user(
     // Create user in macrodb
     let user_id = macro_db_client::user::create_user::create_user(
         db,
-        fusionauth_user_id,
+        appwrite_user_id,
         username,
         email,
         is_verified,
@@ -80,7 +80,7 @@ pub async fn create_stripe_user(
 
 #[tracing::instrument(skip(db))]
 pub async fn create_user_profile(
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
     email: &str,
     db: &sqlx::Pool<sqlx::Postgres>,
 ) -> anyhow::Result<()> {
@@ -99,7 +99,7 @@ pub async fn create_user_profile(
     // Create user in macrodb
     macro_db_client::user::create_user::create_user_profile(
         db,
-        fusionauth_user_id,
+        appwrite_user_id,
         email,
         organization_id,
         roles,

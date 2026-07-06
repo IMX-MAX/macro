@@ -32,7 +32,7 @@ entity_access = { path = "../entity_access" }
 entity_access_management = { path = "../entity_access_management" }
 foreign_entity = { path = "../foreign_entity" }
 frecency = { path = "../frecency", features = ["outbound", "postgres"] }
-fusionauth = { path = "../fusionauth" }
+appwrite = { path = "../appwrite" }
 http = { workspace = true }
 lexical_client = { path = "../lexical_client" }
 mcp_auth_proxy = { path = "../mcp_auth_proxy" }

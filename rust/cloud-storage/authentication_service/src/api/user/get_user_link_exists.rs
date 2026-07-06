@@ -76,10 +76,10 @@ pub async fn handler(
 
     let links = ctx
             .auth_client
-            .get_links(&user_context.fusion_user_id, Some(idp_id.clone()))
+            .get_links(&user_context.appwrite_user_id, Some(idp_id.clone()))
             .await
             .map_err(|e| {
-                tracing::error!(error=?e, "error fetching links for userid {} and idp id {}", user_context.fusion_user_id, idp_id.as_str());
+                tracing::error!(error=?e, "error fetching links for userid {} and idp id {}", user_context.appwrite_user_id, idp_id.as_str());
                 (
                     StatusCode::INTERNAL_SERVER_ERROR,
                     Json(ErrorResponse {

@@ -38,7 +38,7 @@ impl<'a> LocalJwtOptions<'a> {
 #[derive(Clone, Copy, Debug)]
 pub struct LocalJwtClaims<'a> {
     /// FusionAuth user id claim.
-    pub fusion_user_id: &'a str,
+    pub appwrite_user_id: &'a str,
     /// Macro auth user id claim.
     pub macro_user_id: &'a str,
     /// Optional organization id claim.
@@ -63,7 +63,7 @@ pub fn encode_local_jwt_with(
     encode_local_jwt_claims_with(
         config,
         LocalJwtClaims {
-            fusion_user_id: &options.user.fusion_user_id,
+            appwrite_user_id: &options.user.appwrite_user_id,
             macro_user_id: &options.user.user_id,
             organization_id: options.organization_id,
             expiry_seconds: options.expiry_seconds,
@@ -94,7 +94,7 @@ pub fn encode_local_jwt_claims_with(
     };
 
     encode_macro_api_token(EncodeMacroApiTokenArgs {
-        fusionauth_id: claims.fusion_user_id.to_owned(),
+        fusionauth_id: claims.appwrite_user_id.to_owned(),
         macro_user_id: claims.macro_user_id.to_owned(),
         organization_id: claims.organization_id,
         issuer,

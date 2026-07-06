@@ -73,8 +73,8 @@ pub enum LinkManagerMessage {
         link_id: Uuid,
         deletion_reason: DeletionReason,
     },
-    /// Delete all links for a user, identified by fusionauth_user_id.
-    DeleteUser { fusionauth_user_id: String },
+    /// Delete all links for a user, identified by appwrite_user_id.
+    DeleteUser { appwrite_user_id: String },
     /// Notify everyone who can act on a link (its owner and any delegates) that
     /// its grant has gone dead and the inbox needs to be reconnected. Enqueued
     /// once, on the edge where a link first transitions into needs-reauth.

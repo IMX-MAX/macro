@@ -20,7 +20,7 @@ pub struct RelocateInboxGrantRequest {
     /// The shared mailbox address whose grant should move to a dedicated user.
     pub email: String,
     /// The connector whose FusionAuth user currently holds the mailbox's Google grant.
-    pub owner_fusionauth_user_id: String,
+    pub owner_appwrite_user_id: String,
     /// When set, the dedicated user is created with this id, keeping the FusionAuth id
     /// aligned with the mailbox's minted `macro_user.id`.
     #[serde(default)]
@@ -30,7 +30,7 @@ pub struct RelocateInboxGrantRequest {
 #[derive(serde::Serialize, serde::Deserialize, Debug, utoipa::ToSchema)]
 pub struct RelocateInboxGrantResponse {
     /// The dedicated FusionAuth user that now holds the mailbox grant.
-    pub shared_fusionauth_user_id: String,
+    pub shared_appwrite_user_id: String,
 }
 
 /// Provisions a dedicated FusionAuth user for a shared mailbox and relocates the mailbox's
@@ -53,7 +53,7 @@ pub async fn handler(
     _valid_access: ValidInternalKey,
     extract::Json(RelocateInboxGrantRequest {
         email,
-        owner_fusionauth_user_id,
+        owner_appwrite_user_id,
         desired_user_id,
     }): extract::Json<RelocateInboxGrantRequest>,
 ) -> Result<Response, Response> {
@@ -110,7 +110,7 @@ pub async fn handler(
     };
 
     // Deliberately best-effort: by the time this runs the grant has already moved to the
-    // stub, and the caller re-homes the link's fusionauth_user_id only on a success
+    // stub, and the caller re-homes the link's appwrite_user_id only on a success
     // response. Failing the request here would skip that re-home and break token
     // resolution for the inbox — a hard failure — whereas an active stub merely retains
     // the pre-deactivation security posture until the next relocation converges it.
@@ -142,7 +142,7 @@ pub async fn handler(
         return Ok((
             StatusCode::OK,
             Json(RelocateInboxGrantResponse {
-                shared_fusionauth_user_id: shared_user_id,
+                shared_appwrite_user_id: shared_user_id,
             }),
         )
             .into_response());
@@ -166,7 +166,7 @@ pub async fn handler(
 
     // Capture the grant from the owner before moving it.
     let owner_links = auth
-        .get_links(&owner_fusionauth_user_id, Some(idp_id.clone()))
+        .get_links(&owner_appwrite_user_id, Some(idp_id.clone()))
         .await
         .map_err(|e| {
             tracing::error!(error=?e, "relocate_inbox_grant: failed to read owner links");
@@ -175,7 +175,7 @@ pub async fn handler(
     let Some(owner_link) = owner_links.into_iter().find(|l| l.display_name == email) else {
         tracing::error!(
             email = %email,
-            owner = %owner_fusionauth_user_id,
+            owner = %owner_appwrite_user_id,
             "relocate_inbox_grant: owner holds no grant for mailbox"
         );
         return Err((
@@ -199,7 +199,7 @@ pub async fn handler(
         },
     };
 
-    auth.unlink_user(&owner_fusionauth_user_id, &idp_id, &sub)
+    auth.unlink_user(&owner_appwrite_user_id, &idp_id, &sub)
         .await
         .map_err(|e| {
             tracing::error!(error=?e, "relocate_inbox_grant: failed to unlink owner grant");
@@ -210,7 +210,7 @@ pub async fn handler(
         tracing::error!(error=?e, "relocate_inbox_grant: failed to link grant to shared user; rolling back to owner");
         // Roll back so the inbox keeps syncing on the owner's grant rather than ending up
         // with the grant attached to no one.
-        if let Err(rollback) = auth.link_user(link_to(&owner_fusionauth_user_id)).await {
+        if let Err(rollback) = auth.link_user(link_to(&owner_appwrite_user_id)).await {
             tracing::error!(error=?rollback, "relocate_inbox_grant: rollback re-link to owner also failed; grant is detached");
         }
         // Don't leave an active, grant-less stub squatting the mailbox email.
@@ -223,7 +223,7 @@ pub async fn handler(
     Ok((
         StatusCode::OK,
         Json(RelocateInboxGrantResponse {
-            shared_fusionauth_user_id: shared_user_id,
+            shared_appwrite_user_id: shared_user_id,
         }),
     )
         .into_response())

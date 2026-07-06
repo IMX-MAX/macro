@@ -60,15 +60,15 @@ async fn link_user(
     link_id: &uuid::Uuid,
     code: &str,
 ) -> Result<(), GithubLinkError> {
-    let fusionauth_user_id =
+    let appwrite_user_id =
         macro_db_client::in_progress_user_link::get_macro_user_id_by_link_id(&ctx.db, link_id)
             .await?;
 
     // SAFETY: we don't support multi-profile at this time but we do need to support the method for
     // fetching
-    let macro_user_id = macro_db_client::user::get::get_user_profiles_by_fusionauth_user_id(
+    let macro_user_id = macro_db_client::user::get::get_user_profiles_by_appwrite_user_id(
         &ctx.db,
-        &fusionauth_user_id.to_string(),
+        &appwrite_user_id.to_string(),
     )
     .await?;
 
@@ -81,7 +81,7 @@ async fn link_user(
     ctx.github_link_service
         .link_user(
             &macro_user_id,
-            &fusionauth_user_id,
+            &appwrite_user_id,
             link_id,
             &format_redirect_uri("github"),
             code,

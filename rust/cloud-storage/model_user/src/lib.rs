@@ -17,8 +17,8 @@ pub struct UserPermission {
 pub struct UserContext {
     /// The user id
     pub user_id: String,
-    /// The user's fusion auth id
-    pub fusion_user_id: String,
+    /// The user's Appwrite auth id
+    pub appwrite_user_id: String,
     /// The permissions of the user
     pub permissions: Option<HashSet<String>>,
     /// The organization id of the user
@@ -29,7 +29,7 @@ impl Default for UserContext {
     fn default() -> Self {
         Self {
             user_id: "".to_string(),
-            fusion_user_id: "".to_string(),
+            appwrite_user_id: "".to_string(),
             permissions: None,
             organization_id: None,
         }

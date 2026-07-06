@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 #[derive(serde::Deserialize, Debug)]
 pub struct GoogleAccessTokenParams {
-    fusionauth_user_id: String,
+    appwrite_user_id: String,
     /// The linked Google account's email — what FusionAuth stores as
     /// `display_name` on the IdP link. Discriminates one Google account from
     /// another when the FA user has multiple Google IdP links.
@@ -37,7 +37,7 @@ async fn get_access_token(
     params: &GoogleAccessTokenParams,
     identity_provider_name: &str,
 ) -> Result<Response, Response> {
-    let fusionauth_user_id = params.fusionauth_user_id.as_str();
+    let appwrite_user_id = params.appwrite_user_id.as_str();
     let email = params.email.as_str();
 
     // get identity provider id
@@ -57,10 +57,10 @@ async fn get_access_token(
 
     // get refresh token via link
     let links = auth_client
-        .get_links(fusionauth_user_id, Some(idp_id.clone()))
+        .get_links(appwrite_user_id, Some(idp_id.clone()))
         .await
         .map_err(|e| {
-            tracing::error!(error=?e, "error fetching links for userid {} and idp id {}", fusionauth_user_id, idp_id.as_str());
+            tracing::error!(error=?e, "error fetching links for userid {} and idp id {}", appwrite_user_id, idp_id.as_str());
             (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 Json(ErrorResponse {
@@ -80,7 +80,7 @@ async fn get_access_token(
             // their gmail so I'm downgrading to a debug to not overflow logs
             tracing::debug!(
                 "link not found for user id {} and idp id {}",
-                fusionauth_user_id,
+                appwrite_user_id,
                 idp_id.as_str()
             );
             (
@@ -98,7 +98,7 @@ async fn get_access_token(
         .refresh_google_token(link.token.as_str())
         .await
         .map_err(|e| {
-            tracing::error!(error=?e, "error fetching access token for userid {}", fusionauth_user_id);
+            tracing::error!(error=?e, "error fetching access token for userid {}", appwrite_user_id);
             let status_code = match &e {
                 FusionAuthClientError::InvalidGrant => StatusCode::FORBIDDEN,
                 _ => StatusCode::INTERNAL_SERVER_ERROR,

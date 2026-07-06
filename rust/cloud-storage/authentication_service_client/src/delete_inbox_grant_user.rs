@@ -8,12 +8,12 @@ impl AuthServiceClient {
     #[tracing::instrument(skip(self), err)]
     pub async fn delete_inbox_grant_user(
         &self,
-        fusionauth_user_id: &str,
+        appwrite_user_id: &str,
     ) -> Result<(), AuthServiceClientError> {
         let res = self
             .client
             .delete(format!("{}/internal/delete_inbox_grant_user", self.url))
-            .query(&[("fusionauth_user_id", fusionauth_user_id)])
+            .query(&[("appwrite_user_id", appwrite_user_id)])
             .send()
             .await
             .map_err(|e| AuthServiceClientError::RequestBuildError {

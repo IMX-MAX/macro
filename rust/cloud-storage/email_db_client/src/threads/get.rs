@@ -64,7 +64,7 @@ pub async fn get_paginated_thread_ids_with_macro_user_id_since(
 #[tracing::instrument(skip(pool), err)]
 pub async fn get_latest_thread_ids_paginated(
     pool: &PgPool,
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
     limit: i64,
     offset: i64,
 ) -> anyhow::Result<Vec<Uuid>> {
@@ -77,11 +77,11 @@ pub async fn get_latest_thread_ids_paginated(
         SELECT t.id
         FROM email_threads t
         JOIN email_links l ON t.link_id = l.id
-        WHERE l.fusionauth_user_id = $1
+        WHERE l.appwrite_user_id = $1
         ORDER BY t.latest_inbound_message_ts DESC NULLS LAST
         LIMIT $2 OFFSET $3
         "#,
-        fusionauth_user_id,
+        appwrite_user_id,
         limit,
         offset
     )

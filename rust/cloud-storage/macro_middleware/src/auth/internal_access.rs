@@ -88,14 +88,14 @@ pub async fn handler(
     if let Some(user_context_components) = user_context_components {
         tracing::trace!(
             user_id=?user_context_components.user_id,
-            fusion_user_id=?user_context_components.fusion_user_id,
+            appwrite_user_id=?user_context_components.appwrite_user_id,
             organization_id=?user_context_components.organization_id,
             "attaching user context"
         );
 
         req.extensions_mut().insert(UserContext {
             user_id: user_context_components.user_id.unwrap_or_default(),
-            fusion_user_id: user_context_components.fusion_user_id.unwrap_or_default(),
+            appwrite_user_id: user_context_components.appwrite_user_id.unwrap_or_default(),
             organization_id: user_context_components.organization_id,
             ..Default::default()
         });
@@ -106,7 +106,7 @@ pub async fn handler(
 
 struct UserContextComponents {
     user_id: Option<String>,
-    fusion_user_id: Option<String>,
+    appwrite_user_id: Option<String>,
     organization_id: Option<i32>,
 }
 
@@ -114,7 +114,7 @@ fn get_user_context_components(headers: &HeaderMap) -> Option<UserContextCompone
     let user_id = headers
         .get(INTERNAL_MACRO_USER_ID_HEADER)
         .and_then(|header| header.to_str().ok());
-    let fusion_user_id = headers
+    let appwrite_user_id = headers
         .get(INTERNAL_FUSIONAUTH_USER_ID_HEADER)
         .and_then(|header| header.to_str().ok());
     let organization_id = headers
@@ -122,13 +122,13 @@ fn get_user_context_components(headers: &HeaderMap) -> Option<UserContextCompone
         .and_then(|header| header.to_str().ok())
         .and_then(|header| header.parse::<i32>().ok());
 
-    if user_id.is_none() && fusion_user_id.is_none() && organization_id.is_none() {
+    if user_id.is_none() && appwrite_user_id.is_none() && organization_id.is_none() {
         return None;
     }
 
     Some(UserContextComponents {
         user_id: user_id.map(|user_id| user_id.to_string()),
-        fusion_user_id: fusion_user_id.map(|fusion_user_id| fusion_user_id.to_string()),
+        appwrite_user_id: appwrite_user_id.map(|appwrite_user_id| appwrite_user_id.to_string()),
         organization_id,
     })
 }

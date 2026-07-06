@@ -135,7 +135,7 @@ async fn create_link_and_thread(pool: &PgPool, owner_macro_id: &str) -> (Uuid, U
     let thread_id = Uuid::new_v4();
 
     sqlx::query!(
-        r#"INSERT INTO email_links (id, macro_id, fusionauth_user_id, email_address, provider)
+        r#"INSERT INTO email_links (id, macro_id, appwrite_user_id, email_address, provider)
            VALUES ($1, $2, $2, $3, 'GMAIL')"#,
         link_id,
         owner_macro_id,
@@ -394,7 +394,7 @@ async fn delegation_scoped_to_another_link_denies_access(pool: PgPool) -> anyhow
     let other_link_id = Uuid::new_v4();
     let other_thread_id = Uuid::new_v4();
     sqlx::query!(
-        r#"INSERT INTO email_links (id, macro_id, fusionauth_user_id, email_address, provider)
+        r#"INSERT INTO email_links (id, macro_id, appwrite_user_id, email_address, provider)
            VALUES ($1, $2, $2, 'owner-second@mail.test', 'GMAIL')"#,
         other_link_id,
         OWNER,

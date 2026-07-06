@@ -8,7 +8,7 @@ use crate::links::types::DbUserProvider;
 pub async fn insert_email_link_history(
     pool: &PgPool,
     link_id: Uuid,
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
     email_address: &str,
     provider: models_email::service::link::UserProvider,
 ) -> anyhow::Result<()> {
@@ -17,12 +17,12 @@ pub async fn insert_email_link_history(
 
     sqlx::query!(
         r#"
-        INSERT INTO email_links_history (id, link_id, fusionauth_user_id, email_address, provider, created_at)
+        INSERT INTO email_links_history (id, link_id, appwrite_user_id, email_address, provider, created_at)
         VALUES ($1, $2, $3, $4, $5, NOW())
         "#,
         id,
         link_id,
-        fusionauth_user_id,
+        appwrite_user_id,
         email_address,
         db_provider as _,
     )

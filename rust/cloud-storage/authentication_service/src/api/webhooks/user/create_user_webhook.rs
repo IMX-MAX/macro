@@ -14,7 +14,7 @@ use macro_user_id::email::Email;
 use model::authentication::webhooks::FusionAuthUserWebhook;
 
 /// FusionAuth create user webhook
-#[tracing::instrument(skip(ctx, req, _internal_access), fields(email=%req.event.user.email, fusionauth_user_id=%req.event.user.id, username=?req.event.user.username, event_type=%req.event.event_type, ip_address=%req.event.info.ip_address))]
+#[tracing::instrument(skip(ctx, req, _internal_access), fields(email=%req.event.user.email, appwrite_user_id=%req.event.user.id, username=?req.event.user.username, event_type=%req.event.event_type, ip_address=%req.event.info.ip_address))]
 pub async fn handler(
     State(ctx): State<ApiContext>,
     _internal_access: ValidInternalKey,
@@ -55,12 +55,12 @@ async fn verify_user_email_webhook(
     ctx: &ApiContext,
     req: FusionAuthUserWebhook,
 ) -> anyhow::Result<()> {
-    let fusionauth_user_id = req.event.user.id;
+    let appwrite_user_id = req.event.user.id;
     let email = req.event.user.email.to_lowercase();
 
     macro_db_client::macro_user_email_verification::upsert_macro_user_email_verification(
         &ctx.db,
-        &fusionauth_user_id,
+        &appwrite_user_id,
         &email,
         true,
     )
@@ -73,9 +73,9 @@ async fn create_user_webhook_complete(
     ctx: &ApiContext,
     req: FusionAuthUserWebhook,
 ) -> anyhow::Result<()> {
-    let fusionauth_user_id = req.event.user.id;
+    let appwrite_user_id = req.event.user.id;
 
-    match ctx.auth_client.register_user(&fusionauth_user_id).await {
+    match ctx.auth_client.register_user(&appwrite_user_id).await {
         Ok(_) => Ok(()),
         Err(e) => match e {
             FusionAuthClientError::UserAlreadyRegistered => Ok(()),
@@ -92,7 +92,7 @@ async fn create_user_webhook(ctx: &ApiContext, req: FusionAuthUserWebhook) -> an
     let ip_address = req.event.info.ip_address;
     let email = req.event.user.email.to_lowercase();
     let username = req.event.user.username.unwrap_or(email.clone());
-    let fusionauth_user_id = req.event.user.id;
+    let appwrite_user_id = req.event.user.id;
 
     // FusionAuth's own email validation is more permissive than ours (e.g. it allows
     // single quotes). The user.create event is transactional (AbsoluteMajority), so
@@ -151,7 +151,7 @@ async fn create_user_webhook(ctx: &ApiContext, req: FusionAuthUserWebhook) -> an
 
             backfill_user(
                 ctx,
-                &fusionauth_user_id,
+                &appwrite_user_id,
                 &user_id,
                 &username,
                 &email,
@@ -166,7 +166,7 @@ async fn create_user_webhook(ctx: &ApiContext, req: FusionAuthUserWebhook) -> an
 
     let start_time = std::time::Instant::now();
     let (user_id, organization_id) = create_user(
-        &fusionauth_user_id,
+        &appwrite_user_id,
         &username,
         &email,
         req.event.user.verified,
@@ -188,7 +188,7 @@ async fn create_user_webhook(ctx: &ApiContext, req: FusionAuthUserWebhook) -> an
         }
     });
 
-    tracing::trace!(email, fusionauth_user_id, elapsed=?start_time.elapsed(), "created user");
+    tracing::trace!(email, appwrite_user_id, elapsed=?start_time.elapsed(), "created user");
 
     // Allow to fail silently
     let _ = ctx
@@ -203,7 +203,7 @@ async fn create_user_webhook(ctx: &ApiContext, req: FusionAuthUserWebhook) -> an
 /// Used to handle updating an existing macro user to have a macro_user record.
 async fn backfill_user(
     ctx: &ApiContext,
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
     user_id: &str,
     username: &str,
     email: &str,
@@ -214,7 +214,7 @@ async fn backfill_user(
     // ensure macro user is created
     macro_db_client::macro_user::create_macro_user(
         &mut transaction,
-        fusionauth_user_id,
+        appwrite_user_id,
         username,
         stripe_customer_id,
         email,
@@ -225,14 +225,14 @@ async fn backfill_user(
     macro_db_client::user::update::upsert_macro_user_id(
         &mut transaction,
         user_id,
-        fusionauth_user_id,
+        appwrite_user_id,
     )
     .await?;
 
     // move over their user profile
     macro_db_client::user::update::migrate_macro_user_info(
         &mut transaction,
-        fusionauth_user_id,
+        appwrite_user_id,
         user_id,
     )
     .await?;

@@ -23,7 +23,7 @@ pub async fn fetch_link_by_email(
     let db_link = sqlx::query_as!(
         DbLink,
         r#"
-        SELECT id, macro_id, fusionauth_user_id, email_address, provider as "provider: _",
+        SELECT id, macro_id, appwrite_user_id, email_address, provider as "provider: _",
                is_sync_active, is_primary, needs_reauth, last_sync_error_at, created_at, updated_at
         FROM email_links
         WHERE email_address = $1 AND provider = $2
@@ -51,7 +51,7 @@ pub async fn fetch_link_by_macro_id(
     let db_link = sqlx::query_as!(
         DbLink,
         r#"
-        SELECT id, macro_id, fusionauth_user_id, email_address, provider as "provider: _",
+        SELECT id, macro_id, appwrite_user_id, email_address, provider as "provider: _",
                is_sync_active, is_primary, needs_reauth, last_sync_error_at, created_at, updated_at
         FROM email_links
         WHERE macro_id = $1
@@ -84,7 +84,7 @@ pub async fn fetch_inboxes_for_macro_id(
         DbLink,
         r#"
         SELECT id as "id!", macro_id as "macro_id!",
-               fusionauth_user_id as "fusionauth_user_id!",
+               appwrite_user_id as "appwrite_user_id!",
                email_address as "email_address!",
                provider as "provider!: _",
                is_sync_active as "is_sync_active!",
@@ -94,13 +94,13 @@ pub async fn fetch_inboxes_for_macro_id(
                created_at as "created_at!",
                updated_at as "updated_at!"
         FROM (
-            SELECT el.id, el.macro_id, el.fusionauth_user_id, el.email_address,
+            SELECT el.id, el.macro_id, el.appwrite_user_id, el.email_address,
                    el.provider, el.is_sync_active, el.is_primary, el.needs_reauth,
                    el.last_sync_error_at, el.created_at, el.updated_at
             FROM email_links el
             WHERE el.macro_id = $1
             UNION
-            SELECT el.id, el.macro_id, el.fusionauth_user_id, el.email_address,
+            SELECT el.id, el.macro_id, el.appwrite_user_id, el.email_address,
                    el.provider, el.is_sync_active, el.is_primary, el.needs_reauth,
                    el.last_sync_error_at, el.created_at, el.updated_at
             FROM email_links el
@@ -122,26 +122,26 @@ pub async fn fetch_inboxes_for_macro_id(
     Ok(service_links?)
 }
 
-/// fetches email_links given a fusionauth_user_id. a fusionauth_user_id can have multiple email_links, each with a unique macro_id
+/// fetches email_links given a appwrite_user_id. a appwrite_user_id can have multiple email_links, each with a unique macro_id
 #[tracing::instrument(skip(pool), err)]
-pub async fn fetch_links_by_fusionauth_user_id(
+pub async fn fetch_links_by_appwrite_user_id(
     pool: &PgPool,
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
 ) -> anyhow::Result<Vec<link::Link>> {
-    if fusionauth_user_id.is_empty() {
-        anyhow::bail!("fusionauth_user_id cannot be empty");
+    if appwrite_user_id.is_empty() {
+        anyhow::bail!("appwrite_user_id cannot be empty");
     }
 
     let db_links = sqlx::query_as!(
         DbLink,
         r#"
-        SELECT id, fusionauth_user_id, macro_id, email_address, provider as "provider: _",
+        SELECT id, appwrite_user_id, macro_id, email_address, provider as "provider: _",
                is_sync_active, is_primary, needs_reauth, last_sync_error_at, created_at, updated_at
         FROM email_links
-        WHERE fusionauth_user_id = $1
+        WHERE appwrite_user_id = $1
         ORDER BY created_at DESC
         "#,
-        fusionauth_user_id
+        appwrite_user_id
     )
     .fetch_all(pool)
     .await?;
@@ -170,7 +170,7 @@ pub async fn fetch_owned_link_for_thread(
     let db_link = sqlx::query_as!(
         DbLink,
         r#"
-        SELECT l.id, l.macro_id, l.fusionauth_user_id, l.email_address, l.provider as "provider: _",
+        SELECT l.id, l.macro_id, l.appwrite_user_id, l.email_address, l.provider as "provider: _",
                l.is_sync_active, l.is_primary, l.needs_reauth, l.last_sync_error_at,
                l.created_at, l.updated_at
         FROM email_threads t
@@ -204,7 +204,7 @@ pub async fn fetch_owned_link_for_message(
     let db_link = sqlx::query_as!(
         DbLink,
         r#"
-        SELECT l.id, l.macro_id, l.fusionauth_user_id, l.email_address, l.provider as "provider: _",
+        SELECT l.id, l.macro_id, l.appwrite_user_id, l.email_address, l.provider as "provider: _",
                l.is_sync_active, l.is_primary, l.needs_reauth, l.last_sync_error_at,
                l.created_at, l.updated_at
         FROM email_messages m
@@ -234,7 +234,7 @@ pub async fn fetch_link_by_id(pool: &PgPool, link_id: Uuid) -> anyhow::Result<Op
     let db_link = sqlx::query_as!(
         DbLink,
         r#"
-        SELECT id, macro_id, fusionauth_user_id, email_address, provider as "provider: _",
+        SELECT id, macro_id, appwrite_user_id, email_address, provider as "provider: _",
                is_sync_active, is_primary, needs_reauth, last_sync_error_at, created_at, updated_at
         FROM email_links
         WHERE id = $1

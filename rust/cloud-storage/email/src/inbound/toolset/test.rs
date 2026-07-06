@@ -9,7 +9,7 @@ fn make_link(macro_id: &'static str, email: &'static str, is_primary: bool) -> L
     Link {
         id: uuid::Uuid::new_v4(),
         macro_id: MacroUserIdStr::parse_from_str(macro_id).unwrap(),
-        fusionauth_user_id: "fa-user".to_string(),
+        appwrite_user_id: "fa-user".to_string(),
         email_address: EmailStr::parse_from_str(email).unwrap(),
         provider: UserProvider::Gmail,
         is_sync_active: true,

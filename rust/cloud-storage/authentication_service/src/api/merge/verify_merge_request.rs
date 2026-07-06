@@ -35,7 +35,7 @@ pub struct Params {
             (status = 500, body=ErrorResponse),
         ),
     )]
-#[tracing::instrument(skip(ctx, user_context, ip_context), fields(client_ip=%ip_context, fusion_user_id=%user_context.fusion_user_id), err(Debug))]
+#[tracing::instrument(skip(ctx, user_context, ip_context), fields(client_ip=%ip_context, appwrite_user_id=%user_context.appwrite_user_id), err(Debug))]
 pub async fn handler(
     State(ctx): State<ApiContext>,
     ip_context: ClientIp,
@@ -47,7 +47,7 @@ pub async fn handler(
     let (account_merge_request_id, to_merge_macro_user_id) =
         macro_db_client::account_merge_request::get_merge_request_info(
             &ctx.db,
-            &user_context.fusion_user_id,
+            &user_context.appwrite_user_id,
             &code,
         )
         .await
@@ -108,7 +108,7 @@ pub async fn handler(
     // macrodb
     macro_db_client::account_merge_request::merge_accounts(
         &mut transaction,
-        &user_context.fusion_user_id,
+        &user_context.appwrite_user_id,
         &to_merge_macro_user_id,
     )
     .await
@@ -143,7 +143,7 @@ pub async fn handler(
                     display_name: Cow::Borrowed(&link.display_name),
                     identity_provider_id: Cow::Borrowed(&link.identity_provider_id),
                     identity_provider_user_id: Cow::Borrowed(&link.identity_provider_user_id),
-                    user_id: Cow::Borrowed(&user_context.fusion_user_id),
+                    user_id: Cow::Borrowed(&user_context.appwrite_user_id),
                     token: Cow::Borrowed(&link.token),
                 },
             })
@@ -176,7 +176,7 @@ pub async fn handler(
     // though in reality there should be no reason commiting the transaction would fail since we
     // have no deferred constraints
     transaction.commit().await.map_err(|e| {
-        tracing::error!(error=?e, to_merge_macro_user_id=?to_merge_macro_user_id, macro_user_id=?user_context.fusion_user_id, "failed to commit transaction");
+        tracing::error!(error=?e, to_merge_macro_user_id=?to_merge_macro_user_id, macro_user_id=?user_context.appwrite_user_id, "failed to commit transaction");
         (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(ErrorResponse {

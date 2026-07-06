@@ -8,7 +8,7 @@ fn test_link(id: Uuid, owner: &str, email: &str, is_primary: bool) -> Link {
     Link {
         id,
         macro_id: MacroUserIdStr::try_from_email(owner).unwrap(),
-        fusionauth_user_id: "fa-user".to_string(),
+        appwrite_user_id: "fa-user".to_string(),
         email_address: EmailStr::try_from(email.to_string()).unwrap(),
         provider: UserProvider::Gmail,
         is_sync_active: true,

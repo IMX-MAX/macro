@@ -18,7 +18,7 @@ async fn test_link_by_fusionauth_and_macro_id_found(pool: Pool<Postgres>) -> any
         link.id,
         Uuid::parse_str("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")?
     );
-    assert_eq!(link.fusionauth_user_id, "fa-user-1");
+    assert_eq!(link.appwrite_user_id, "fa-user-1");
     assert_eq!(link.provider, UserProvider::Gmail);
     assert!(link.is_sync_active);
 
@@ -41,7 +41,7 @@ async fn test_link_by_fusionauth_and_macro_id_wrong_fusionauth(
 
     assert!(
         link.is_none(),
-        "Wrong fusionauth_user_id should return None"
+        "Wrong appwrite_user_id should return None"
     );
 
     Ok(())
@@ -94,7 +94,7 @@ async fn test_inboxes_for_macro_id_includes_own_and_delegated(
 
     sqlx::query(
         r#"
-        INSERT INTO email_links (id, macro_id, fusionauth_user_id, email_address, provider, is_sync_active, created_at, updated_at) VALUES
+        INSERT INTO email_links (id, macro_id, appwrite_user_id, email_address, provider, is_sync_active, created_at, updated_at) VALUES
             ('a1000000-0000-0000-0000-000000000001'::uuid, 'macro|alice@test.com', 'fa-alice', 'alice@test.com', 'GMAIL', true, NOW() - INTERVAL '2 hours', NOW()),
             ('a2000000-0000-0000-0000-000000000002'::uuid, 'macro|alice@test.com', 'fa-alice', 'alice.work@test.com', 'GMAIL', true, NOW() - INTERVAL '1 hour', NOW()),
             ('5e000000-0000-0000-0000-000000000003'::uuid, 'macro|shared@test.com', 'fa-shared', 'shared@test.com', 'GMAIL', true, NOW(), NOW()),
@@ -159,7 +159,7 @@ async fn test_link_by_fusionauth_email_provider_found(pool: Pool<Postgres>) -> a
 
     assert!(link.is_some(), "Link should exist for the fixture row");
     let link = link.unwrap();
-    assert_eq!(link.fusionauth_user_id, "fa-user-1");
+    assert_eq!(link.appwrite_user_id, "fa-user-1");
     assert_eq!(link.email_address.0.as_ref(), "user1@test.com");
     assert_eq!(link.provider, UserProvider::Gmail);
 
@@ -203,7 +203,7 @@ async fn test_link_by_fusionauth_email_provider_wrong_fusionauth(
 
     assert!(
         link.is_none(),
-        "Wrong fusionauth_user_id should return None"
+        "Wrong appwrite_user_id should return None"
     );
 
     Ok(())
@@ -238,7 +238,7 @@ async fn test_owned_link_for_thread_resolves_own_and_delegated(
 
     sqlx::query(
         r#"
-        INSERT INTO email_links (id, macro_id, fusionauth_user_id, email_address, provider, is_sync_active, created_at, updated_at) VALUES
+        INSERT INTO email_links (id, macro_id, appwrite_user_id, email_address, provider, is_sync_active, created_at, updated_at) VALUES
             ('c0000000-0000-0000-0000-000000000001'::uuid, 'macro|child@test.com', 'fa-child', 'child@test.com', 'GMAIL', true, NOW(), NOW())
         "#,
     )

@@ -10,13 +10,13 @@ impl AuthServiceClient {
     #[tracing::instrument(skip(self))]
     pub async fn get_google_access_token(
         &self,
-        fusionauth_user_id: &str,
+        appwrite_user_id: &str,
         email: &str,
     ) -> Result<GoogleAccessToken, AuthServiceClientError> {
         let res = self
             .client
             .get(format!("{}/internal/google_access_token", self.url))
-            .query(&[("fusionauth_user_id", fusionauth_user_id)])
+            .query(&[("appwrite_user_id", appwrite_user_id)])
             .query(&[("email", email)])
             .send()
             .await

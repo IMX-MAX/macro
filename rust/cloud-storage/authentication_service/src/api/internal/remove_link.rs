@@ -16,7 +16,7 @@ mod test;
 
 #[derive(serde::Deserialize, Debug)]
 pub struct RemoveLinkQueryParams {
-    pub fusionauth_user_id: String,
+    pub appwrite_user_id: String,
     pub linked_email: String,
     pub idp_name: String,
 }
@@ -33,7 +33,7 @@ fn find_idp_link(links: Vec<Link>, linked_email: &str) -> Option<Link> {
 /// Removes a link for a user by the idp name
 #[utoipa::path(
         delete,
-        path = "/internal/remove_link/{fusionauth_user_id}/idp_name/{idp_name}",
+        path = "/internal/remove_link/{appwrite_user_id}/idp_name/{idp_name}",
         operation_id = "internal_remove_link",
         responses(
             (status = 200, body = EmptyResponse),
@@ -46,7 +46,7 @@ pub async fn handler(
     State(ctx): State<ApiContext>,
     _valid_access: ValidInternalKey,
     extract::Query(RemoveLinkQueryParams {
-        fusionauth_user_id,
+        appwrite_user_id,
         linked_email,
         idp_name,
     }): extract::Query<RemoveLinkQueryParams>,
@@ -83,10 +83,10 @@ pub async fn handler(
 
     let links = ctx
         .auth_client
-        .get_links(&fusionauth_user_id, Some(idp_id.clone()))
+        .get_links(&appwrite_user_id, Some(idp_id.clone()))
         .await
         .map_err(|e| {
-            tracing::error!(error=?e, "error fetching links for userid {} and idp id {}", fusionauth_user_id, idp_id.as_str());
+            tracing::error!(error=?e, "error fetching links for userid {} and idp id {}", appwrite_user_id, idp_id.as_str());
             (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 Json(ErrorResponse {
@@ -103,7 +103,7 @@ pub async fn handler(
         tracing::warn!(
             "no {} link found for user id {} and email {}; treating remove as no-op",
             idp_name,
-            fusionauth_user_id,
+            appwrite_user_id,
             linked_email
         );
         return Ok((StatusCode::OK, Json(EmptyResponse::default())).into_response());
@@ -111,7 +111,7 @@ pub async fn handler(
 
     ctx.auth_client
         .unlink_user(
-            &fusionauth_user_id,
+            &appwrite_user_id,
             &idp_id,
             &link.identity_provider_user_id,
         )
@@ -120,7 +120,7 @@ pub async fn handler(
             FusionAuthClientError::NoIdentityProviderFound => {
                 tracing::warn!(
                     "no identity provider found for user id {}",
-                    fusionauth_user_id
+                    appwrite_user_id
                 );
                 (
                     StatusCode::NOT_FOUND,

@@ -36,7 +36,7 @@ pub struct GetAttachmentResponse {
             (status = 500, body=ErrorResponse),
     )
 )]
-#[tracing::instrument(skip(ctx, user_context), fields(user_id=user_context.user_id, fusionauth_user_id=user_context.fusion_user_id
+#[tracing::instrument(skip(ctx, user_context), fields(user_id=user_context.user_id, appwrite_user_id=user_context.appwrite_user_id
 ))]
 pub async fn handler(
     State(ctx): State<ApiContext>,

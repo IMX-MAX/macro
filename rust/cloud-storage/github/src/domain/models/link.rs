@@ -34,7 +34,7 @@ pub struct GithubLink {
     /// Macro user ID
     pub macro_id: MacroUserIdStr<'static>,
     /// FusionAuth user ID
-    pub fusionauth_user_id: uuid::Uuid,
+    pub appwrite_user_id: uuid::Uuid,
     /// GitHub username
     pub github_username: String,
     /// GitHub user ID (as string)

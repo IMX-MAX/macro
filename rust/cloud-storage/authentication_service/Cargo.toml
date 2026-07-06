@@ -49,7 +49,7 @@ email_db_client = { path = "../email_db_client" }
 email_validator = { path = "../email_validator" }
 entity_access = { path = "../entity_access" }
 foreign_entity = { path = "../foreign_entity" }
-fusionauth = { path = "../fusionauth" }
+appwrite = { path = "../appwrite" }
 futures = { workspace = true }
 github = { path = "../github", default-features = false, features = [
   "axum",

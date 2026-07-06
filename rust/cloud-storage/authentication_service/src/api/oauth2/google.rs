@@ -109,7 +109,7 @@ async fn link_user(
             // existing grant untouched.
             if token_response.refresh_token.is_empty() {
                 tracing::info!(
-                    fusion_user_id = %idp_link_owner,
+                    appwrite_user_id = %idp_link_owner,
                     "idp link already exists and no fresh refresh token returned, leaving existing grant"
                 );
             } else {
@@ -175,7 +175,7 @@ async fn relink_with_fresh_token(
         // Owner resolution and the already-exists error disagree about where the
         // link lives; there is nothing to relink on this user.
         tracing::warn!(
-            fusion_user_id = %idp_link_owner,
+            appwrite_user_id = %idp_link_owner,
             "relink: no existing grant found for mailbox on resolved owner, skipping"
         );
         return Ok(());

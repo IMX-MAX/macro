@@ -28,10 +28,8 @@ use serde::Deserialize;
 /// Stores information about the JWT, this is used for the logout in particular call
 #[derive(Clone)]
 pub struct JwtContext {
-    /// Macro access token The audience of the token
-    pub audience: String,
-    /// Macro access token The tenant id of the token
-    pub tid: String,
+    /// The issuer of the token
+    pub iss: String,
 }
 
 /// the struct we use to extract api token from query parms
@@ -104,7 +102,7 @@ impl DecodedJwt {
             return Ok(DecodedJwt {
                 user_context: UserContext {
                     user_id,
-                    fusion_user_id: std::env::var("LOCAL_FUSION_USER_ID")
+                    appwrite_user_id: std::env::var("LOCAL_APPWRITE_USER_ID")
                         .unwrap_or("set me!".to_string()),
                     organization_id: Some(org_id),
                     permissions: None,
@@ -136,26 +134,25 @@ impl DecodedJwt {
             other => DecodeJwtError::Invalid(other),
         })?;
 
-        let (user_id, fusion_user_id, organization_id) = match &jwt {
+        let (user_id, appwrite_user_id, organization_id) = match &jwt {
             JwtToken::MacroAccessToken(token) => (
                 token.macro_user_id.clone(),
                 token
                     .root_macro_id
                     .clone()
-                    .unwrap_or_else(|| token.fusion_user_id.clone()),
+                    .unwrap_or_else(|| token.appwrite_user_id.clone()),
                 token.macro_organization_id,
             ),
             JwtToken::MacroApiToken(token) => (
                 token.macro_user_id.clone(),
-                token.fusion_user_id.clone(),
+                token.appwrite_user_id.clone(),
                 token.macro_organization_id,
             ),
         };
 
         let jwt_context = if let JwtToken::MacroAccessToken(token) = jwt {
             Some(JwtContext {
-                audience: token.aud,
-                tid: token.tid,
+                iss: token.iss,
             })
         } else {
             None
@@ -169,7 +166,7 @@ impl DecodedJwt {
         Ok(DecodedJwt {
             user_context: UserContext {
                 user_id,
-                fusion_user_id,
+                appwrite_user_id,
                 organization_id,
                 permissions: None,
             },

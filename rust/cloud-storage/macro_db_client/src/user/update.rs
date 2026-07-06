@@ -32,10 +32,10 @@ struct UserProfileInfo {
 
 pub async fn migrate_macro_user_info(
     transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
     user_id: &str,
 ) -> anyhow::Result<()> {
-    let fusionauth_user_id = macro_uuid::string_to_uuid(fusionauth_user_id)?;
+    let appwrite_user_id = macro_uuid::string_to_uuid(appwrite_user_id)?;
 
     // Get the current user profile info
     // Upsert to macro_user_info table
@@ -65,7 +65,7 @@ pub async fn migrate_macro_user_info(
         VALUES ($1, $2, $3, $4, $5, $6, $7)
         ON CONFLICT (macro_user_id) DO NOTHING
         "#,
-        &fusionauth_user_id,
+        &appwrite_user_id,
         user_profile_info.industry,
         user_profile_info.title,
         user_profile_info.first_name,

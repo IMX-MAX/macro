@@ -22,7 +22,7 @@ pub struct GithubLinkConfig {
     pub client_id: String,
     /// The github application client secret
     pub client_secret: String,
-    /// The id of the github identity provider in fusionauth
+    /// The id of the github identity provider in Appwrite
     pub idp_id: String,
 }
 
@@ -83,7 +83,7 @@ impl<R: GithubRepo, U: GithubOauth, F: Auth, E: ForeignEntityService>
 
         let access_token = self
             .auth
-            .retreive_access_token(&link.fusionauth_user_id, &self.config.idp_id)
+            .retreive_access_token(&link.appwrite_user_id, &self.config.idp_id)
             .await
             .map_err(|e| GithubError::Internal(e.into()))?;
 
@@ -282,7 +282,7 @@ impl<R: GithubRepo, U: GithubOauth, F: Auth, E: ForeignEntityService> GithubLink
     async fn link_user(
         &self,
         user_id: &MacroUserId<Lowercase<'static>>,
-        fusionauth_user_id: &uuid::Uuid,
+        appwrite_user_id: &uuid::Uuid,
         in_progess_link_id: &uuid::Uuid,
         redirect_uri: &str,
         code: &str,
@@ -329,7 +329,7 @@ impl<R: GithubRepo, U: GithubOauth, F: Auth, E: ForeignEntityService> GithubLink
 
         self.auth
             .link_user(
-                fusionauth_user_id,
+                appwrite_user_id,
                 &self.config.idp_id,
                 &user_info.id.to_string(),
                 &user_info.login,
@@ -344,7 +344,7 @@ impl<R: GithubRepo, U: GithubOauth, F: Auth, E: ForeignEntityService> GithubLink
         let link = GithubLink {
             id: macro_uuid::generate_uuid_v7(),
             macro_id: MacroUserIdStr(user_id.clone()),
-            fusionauth_user_id: *fusionauth_user_id,
+            appwrite_user_id: *appwrite_user_id,
             github_username: user_info.login.clone(),
             github_user_id: user_info.id.to_string(),
             created_at: Utc::now(),
@@ -352,7 +352,7 @@ impl<R: GithubRepo, U: GithubOauth, F: Auth, E: ForeignEntityService> GithubLink
         };
 
         tracing::debug!(
-            fusionauth_user_id=%fusionauth_user_id,
+            appwrite_user_id=%appwrite_user_id,
             github_user_id=%user_info.id,
             github_username=%user_info.login,
             "creating github_links record"

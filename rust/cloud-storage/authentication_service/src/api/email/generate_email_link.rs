@@ -34,7 +34,7 @@ static VERIFY_EMAIL_TEMPLATE: &str = include_str!("./_verify_email_template.html
             (status = 500, body=ErrorResponse),
         ),
     )]
-#[tracing::instrument(skip(ctx, user_context, ip_context,req), fields(client_ip=%ip_context, email=%req.email, fusion_user_id=%user_context.fusion_user_id), err(Debug))]
+#[tracing::instrument(skip(ctx, user_context, ip_context,req), fields(client_ip=%ip_context, email=%req.email, appwrite_user_id=%user_context.appwrite_user_id), err(Debug))]
 pub async fn handler(
     State(ctx): State<ApiContext>,
     user_context: Extension<UserContext>,
@@ -133,7 +133,7 @@ pub async fn handler(
                 .into_response()
         })? {
         // if the macro_user_id matches the user_id, we count this as "regenerating" the link
-        if !macro_user_id.to_string().eq(&user_context.fusion_user_id) {
+        if !macro_user_id.to_string().eq(&user_context.appwrite_user_id) {
             return Err((
                 StatusCode::BAD_REQUEST,
                 Json(ErrorResponse {
@@ -147,7 +147,7 @@ pub async fn handler(
     } else {
         macro_db_client::macro_user_email_verification::upsert_macro_user_email_verification(
             &ctx.db,
-            &user_context.fusion_user_id,
+            &user_context.appwrite_user_id,
             &req.email,
             false,
         )
@@ -163,7 +163,7 @@ pub async fn handler(
 
         macro_db_client::in_progress_email_link::insert_in_progress_email_link(
             &ctx.db,
-            &user_context.fusion_user_id,
+            &user_context.appwrite_user_id,
             &req.email,
         )
         .await

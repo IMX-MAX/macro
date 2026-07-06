@@ -186,9 +186,9 @@ pub enum BackfillJobStatus {
 pub struct BackfillJob {
     pub id: Uuid,
     pub link_id: Option<Uuid>,
-    // We store the fusionauth_user_id in case the user's link_id is deleted. We use the fusionauth_user_id to see all
+    // We store the appwrite_user_id in case the user's link_id is deleted. We use the appwrite_user_id to see all
     // the jobs for a single macro user, as link_id is changed each time it is deleted and recreated.
-    pub fusionauth_user_id: String,
+    pub appwrite_user_id: String,
     // The number of threads requested by the user for backfill. None means all.
     pub threads_requested_limit: Option<i32>,
 
@@ -246,7 +246,7 @@ impl From<db_backfill::BackfillJob> for BackfillJob {
         BackfillJob {
             id: job.id,
             link_id: job.link_id,
-            fusionauth_user_id: job.fusionauth_user_id,
+            appwrite_user_id: job.appwrite_user_id,
             threads_requested_limit: job.threads_requested_limit,
 
             // Ground Truth Counters

@@ -78,8 +78,8 @@ pub async fn process_message(
             let gmail_access_token = fetch_teardown_token(&ctx, &link).await;
             handle_delete(&ctx, &link, gmail_access_token.as_deref(), &deletion_reason).await?;
         }
-        LinkManagerMessage::DeleteUser { fusionauth_user_id } => {
-            handle_delete_all_user_links(&ctx, &fusionauth_user_id).await?;
+        LinkManagerMessage::DeleteUser { appwrite_user_id } => {
+            handle_delete_all_user_links(&ctx, &appwrite_user_id).await?;
         }
     }
 
@@ -241,20 +241,20 @@ async fn handle_notify_reauth_required(
 #[tracing::instrument(skip(ctx), err)]
 async fn handle_delete_all_user_links(
     ctx: &LinkManagerContext,
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
 ) -> anyhow::Result<()> {
     let links =
-        email_db_client::links::get::fetch_links_by_fusionauth_user_id(&ctx.db, fusionauth_user_id)
+        email_db_client::links::get::fetch_links_by_appwrite_user_id(&ctx.db, appwrite_user_id)
             .await
-            .context("Failed to fetch links by fusionauth_user_id")?;
+            .context("Failed to fetch links by appwrite_user_id")?;
 
     if links.is_empty() {
-        tracing::info!(fusionauth_user_id, "No email links found for user");
+        tracing::info!(appwrite_user_id, "No email links found for user");
         return Ok(());
     }
 
     tracing::info!(
-        fusionauth_user_id,
+        appwrite_user_id,
         link_count = links.len(),
         "Deleting all email links for user"
     );
@@ -302,7 +302,7 @@ async fn handle_delete(
     // delete cached access token, in case user re-enables within cache window
     ctx.redis_client
         .delete_gmail_access_token(&TokenCacheKey::new(
-            link.fusionauth_user_id.clone(),
+            link.appwrite_user_id.clone(),
             link.email_address.0.as_ref(),
             UserProvider::Gmail.as_str(),
         ))
@@ -327,7 +327,7 @@ async fn handle_delete(
     // going rather than failing the message and retrying.
     ctx.auth_service_client
         .remove_link(
-            &link.fusionauth_user_id,
+            &link.appwrite_user_id,
             link.email_address.0.as_ref(),
             "google_gmail",
         )
@@ -416,14 +416,14 @@ async fn handle_delete(
                 Ok(Some(minted_id)) => {
                     // The minted id is the authoritative stub id: grant relocation creates the
                     // mailbox's FusionAuth user with it, so it can never be a human connector's
-                    // account. Deleting by it (rather than the link's fusionauth_user_id, which
+                    // account. Deleting by it (rather than the link's appwrite_user_id, which
                     // is stale when the post-relocation re-home failed) cleans the stub even in
                     // partial states; the endpoint no-ops when relocation never created the user
                     // and refuses active users as a second guard.
                     let minted_id = minted_id.to_string();
-                    if link.fusionauth_user_id != minted_id {
+                    if link.appwrite_user_id != minted_id {
                         tracing::warn!(
-                            link_fusionauth_user_id = %link.fusionauth_user_id,
+                            link_appwrite_user_id = %link.appwrite_user_id,
                             %minted_id,
                             "Promoted mailbox link did not point at its minted stub; deleting stub by minted id"
                         );

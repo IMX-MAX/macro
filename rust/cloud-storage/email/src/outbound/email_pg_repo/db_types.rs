@@ -156,7 +156,7 @@ pub enum DbUserProvider {
 pub(crate) struct DbLink {
     pub id: Uuid,
     pub macro_id: String,
-    pub fusionauth_user_id: String,
+    pub appwrite_user_id: String,
     pub email_address: String,
     pub provider: DbUserProvider,
     pub is_sync_active: bool,
@@ -472,7 +472,7 @@ impl DbLink {
         let DbLink {
             id,
             macro_id,
-            fusionauth_user_id,
+            appwrite_user_id,
             email_address,
             provider,
             is_sync_active,
@@ -484,7 +484,7 @@ impl DbLink {
         Ok(Link {
             id,
             macro_id: MacroUserIdStr::parse_from_str(&macro_id)?.into_owned(),
-            fusionauth_user_id,
+            appwrite_user_id,
             email_address: EmailStr::try_from(email_address)?,
             provider: DbUserProvider::mirror(provider),
             is_sync_active,

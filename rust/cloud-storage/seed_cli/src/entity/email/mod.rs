@@ -433,7 +433,7 @@ async fn seed(args: SeedArgs, ctx: SeedCliContext) -> anyhow::Result<()> {
         let link = models_email::email::service::link::Link {
             id: Uuid::now_v7(),
             macro_id,
-            fusionauth_user_id: seed_data.user_id.clone(),
+            appwrite_user_id: seed_data.user_id.clone(),
             email_address: email_str,
             provider: seed_data.provider,
             is_sync_active: true,

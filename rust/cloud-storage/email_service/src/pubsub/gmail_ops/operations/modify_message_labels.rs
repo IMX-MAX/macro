@@ -124,7 +124,7 @@ async fn revert_db_changes(
             email_db_client::messages::update::update_message_read_status_batch(
                 &mut *tx,
                 failed_ids.clone(),
-                &link.fusionauth_user_id,
+                &link.appwrite_user_id,
                 is_adding,
             )
             .await
@@ -133,7 +133,7 @@ async fn revert_db_changes(
             email_db_client::messages::update::update_message_starred_status_batch(
                 &mut *tx,
                 failed_ids,
-                &link.fusionauth_user_id,
+                &link.appwrite_user_id,
                 !is_adding,
             )
             .await

@@ -127,7 +127,7 @@ pub async fn seen_handler(
         email_db_client::messages::update::update_message_read_status_batch(
             &mut *tx,
             message_db_ids.clone(),
-            &user_context.fusion_user_id,
+            &user_context.appwrite_user_id,
             true,
         )
         .await

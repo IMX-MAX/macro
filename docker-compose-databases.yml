@@ -4,6 +4,140 @@
 name: macro
 
 services: 
+  appwrite:
+    image: appwrite/appwrite:1.6
+    container_name: appwrite
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      - _APP_ENV=development
+      - _APP_LOCALE=en
+      - _APP_OPTIONS_ABUSE=off
+      - _APP_OPTIONS_FORCE_HTTPS=off
+      - _APP_SYSTEM_SECURITY_EMAIL_ADDRESS=security@macro.com
+      - _APP_DB_HOST=appwrite-db
+      - _APP_DB_PORT=27017
+      - _APP_DB_SCHEMA=appwrite
+      - _APP_DB_USER=root
+      - _APP_DB_PASS=rootpassword
+      - _APP_DB_NAME=appwrite
+      - _APP_REDIS_HOST=appwrite-redis
+      - _APP_REDIS_PORT=6379
+      - _APP_REDIS_USER=
+      - _APP_REDIS_PASS=
+      - _APP_STORAGE_LIMIT=30000000
+      - _APP_FUNCTIONS_SIZE_LIMIT=30000000
+      - _APP_FUNCTIONS_TIMEOUT=900
+      - _APP_FUNCTIONS_CONTAINERS=10
+      - _APP_FUNCTIONS_CPUS=0
+      - _APP_FUNCTIONS_MEMORY=0
+      - _APP_FUNCTIONS_MEMORY_SWAP=0
+      - _APP_FUNCTIONS_RUNTIMES=node-16.0,node-18.0,node-20.0,node-21.0,python-3.8,python-3.9,python-3.10,python-3.11,python-3.12,dart-2.17,dart-2.18,dart-2.19,dart-3.0,dart-3.1,dart-3.3,php-8.0,php-8.1,php-8.2,php-8.3,ruby-3.0,ruby-3.1,ruby-3.2,ruby-3.3,.NET-6.0,.NET-7.0,java-8.0,java-11.0,java-17.0,java-21.0,swift-5.5,swift-5.6,swift-5.7,swift-5.8,swift-5.9,kotlin-1.6,kotlin-1.7,kotlin-1.8,kotlin-1.9,cpp-17,cpp-20,go-1.21,go-1.22
+      - _APP_FUNCTIONS_INACTIVE_THRESHOLD=900
+      - _APP_GRAPHQL_MAX_BATCH_SIZE=10
+      - _APP_GRAPHQL_MAX_COMPLEXITY=250
+      - _APP_FUNCTIONS_SCHEDULER=on
+      - _APP_USAGE_AGGREGATION_INTERVAL=30
+      - _APP_INFLUXDB_HOST=appwrite-influxdb
+      - _APP_INFLUXDB_PORT=8086
+      - _APP_LOGGING_PROVIDER=
+      - _APP_LOGGING_CONFIG=
+      - _APP_STATSD_HOST=appwrite-statsd
+      - _APP_STATSD_PORT=8125
+      - _APP_MAINTENANCE_INTERVAL=86400
+      - _APP_MAINTENANCE_RETENTION_CACHE=2592000
+      - _APP_MAINTENANCE_RETENTION_EXECUTION=1209600
+      - _APP_MAINTENANCE_RETENTION_SCHEDULE=86400
+      - _APP_MAINTENANCE_RETENTION_ABUSE=86400
+      - _APP_SMTP_HOST=
+      - _APP_SMTP_PORT=
+      - _APP_SMTP_SECURE=
+      - _APP_SMTP_USERNAME=
+      - _APP_SMTP_PASSWORD=
+      - _APP_USAGE_STATS=on
+      - _APP_SMS_PROVIDER=
+      - _APP_SMS_FROM=
+      - _APP_SMS_USERNAME=
+      - _APP_SMS_PASSWORD=
+      - _APP_MESSAGING_PROVIDER=
+      - _APP_MESSAGING_FROM=
+      - _APP_MESSAGING_USERNAME=
+      - _APP_MESSAGING_PASSWORD=
+      - _APP_STORAGE_LIMIT=30000000
+      - _APP_VCS_GITHUB_CLIENT_ID=
+      - _APP_VCS_GITHUB_CLIENT_SECRET=
+      - _APP_VCS_GITHUB_APP_NAME=
+      - _APP_VCS_BITBUCKET_CLIENT_ID=
+      - _APP_VCS_BITBUCKET_CLIENT_SECRET=
+      - _APP_VCS_BITBUCKET_APP_NAME=
+      - _APP_VCS_GITLAB_CLIENT_ID=
+      - _APP_VCS_GITLAB_CLIENT_SECRET=
+      - _APP_VCS_GITLAB_APP_NAME=
+      - _APP_ASSISTANT_OPENAI_API_KEY=
+      - _APP_ASSISTANT_OPENAI_MODEL=gpt-4o
+      - _APP_ASSISTANT_OPENAI_MAX_TOKENS=4096
+      - _APP_ASSISTANT_OPENAI_TEMPERATURE=0.7
+      - _APP_ASSISTANT_ANTHROPIC_API_KEY=
+      - _APP_ASSISTANT_ANTHROPIC_MODEL=claude-3-5-sonnet-20241022
+      - _APP_ASSISTANT_ANTHROPIC_MAX_TOKENS=4096
+      - _APP_ASSISTANT_ANTHROPIC_TEMPERATURE=0.7
+      - _APP_ASSISTANT_GOOGLE_API_KEY=
+      - _APP_ASSISTANT_GOOGLE_MODEL=gemini-1.5-pro
+      - _APP_ASSISTANT_GOOGLE_MAX_TOKENS=4096
+      - _APP_ASSISTANT_GOOGLE_TEMPERATURE=0.7
+      - _APP_ASSISTANT_MISTRAL_API_KEY=
+      - _APP_ASSISTANT_MISTRAL_MODEL=mistral-large-latest
+      - _APP_ASSISTANT_MISTRAL_MAX_TOKENS=4096
+      - _APP_ASSISTANT_MISTRAL_TEMPERATURE=0.7
+      - _APP_ANTIVIRUS=off
+      - _APP_ANTIVIRUS_HOST=appwrite-clamav
+      - _APP_ANTIVIRUS_PORT=3310
+      - _APP_CLIENT_TIMEOUT=120
+      - _APP_SERVER_TIMEOUT=120
+    depends_on:
+      - appwrite-db
+      - appwrite-redis
+    networks:
+      - databases
+      - appwrite-internal
+
+  appwrite-db:
+    image: mongo:7
+    container_name: appwrite-db
+    restart: unless-stopped
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=root
+      - MONGO_INITDB_ROOT_PASSWORD=rootpassword
+    volumes:
+      - appwrite_db:/data/db
+    networks:
+      - appwrite-internal
+
+  appwrite-redis:
+    image: redis:7-alpine
+    container_name: appwrite-redis
+    restart: unless-stopped
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    networks:
+      - appwrite-internal
+
+  appwrite-influxdb:
+    image: appwrite/influxdb:1.6
+    container_name: appwrite-influxdb
+    restart: unless-stopped
+    networks:
+      - appwrite-internal
+
+  appwrite-statsd:
+    image: appwrite/statsd:openstatsd
+    container_name: appwrite-statsd
+    restart: unless-stopped
+    networks:
+      - appwrite-internal
+
+  # PostgreSQL still needed for existing Rust services during migration
   postgres:
     image: pgvector/pgvector:pg16
     healthcheck:
@@ -68,7 +202,11 @@ services:
 networks:
   databases:
     external: true
+  appwrite-internal:
+    driver: bridge
 volumes:
+  appwrite_db:
+    name: macro_appwrite_db_data
   db:
     name: macro_postgres_data
     external: true

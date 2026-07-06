@@ -84,7 +84,7 @@ pub(in crate::api) async fn handler(
     // Attach user_id to the UserContext
     req.extensions_mut().insert(UserContext {
         user_id: user_id.clone(),
-        fusion_user_id: "".to_string(), // not needed in this use case
+        appwrite_user_id: "".to_string(), // not needed in this use case
         permissions: None,
         organization_id: None,
     });

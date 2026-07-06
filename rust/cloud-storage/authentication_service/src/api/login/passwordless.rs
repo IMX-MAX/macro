@@ -96,7 +96,7 @@ pub async fn handler(
             match e {
                 FusionAuthClientError::UserDoesNotExist => {
                     tracing::trace!(email=%lowercase_email, "user does not exist, we need to create user");
-                    let fusionauth_user_id = ctx
+                    let appwrite_user_id = ctx
                     .auth_client
                     .create_user(fusionauth::user::create::User {
                         email: (&lowercase_email).into(),
@@ -109,7 +109,7 @@ pub async fn handler(
                         (StatusCode::INTERNAL_SERVER_ERROR, "unable to create user").into_response()
                     })?;
 
-                    tracing::trace!(fusionauth_user_id, "created new fusionauth user");
+                    tracing::trace!(appwrite_user_id, "created new fusionauth user");
 
                     if let Some(referral_code) = req.referral_code {
                         tracing::trace!(referral_code, "referral code found");

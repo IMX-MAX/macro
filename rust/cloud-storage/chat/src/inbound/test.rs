@@ -444,7 +444,7 @@ impl EntityAccessService for MockAccessService {
 fn user_extension() -> Extension<UserContext> {
     Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     })

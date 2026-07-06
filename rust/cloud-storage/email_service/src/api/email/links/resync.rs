@@ -42,7 +42,7 @@ pub struct ResyncResponse {
             (status = 500, body=ErrorResponse),
     )
 )]
-#[tracing::instrument(skip(ctx, user_context), fields(user_id=user_context.user_id, fusionauth_user_id=user_context.fusion_user_id), err)]
+#[tracing::instrument(skip(ctx, user_context), fields(user_id=user_context.user_id, appwrite_user_id=user_context.appwrite_user_id), err)]
 pub async fn resync_link_handler(
     State(ctx): State<ApiContext>,
     user_context: Extension<UserContext>,
@@ -65,7 +65,7 @@ pub async fn resync_link_handler(
     let Some(backfill_job) = email_db_client::backfill::job::insert::create_backfill_job(
         &ctx.db,
         link.id,
-        link.fusionauth_user_id.as_str(),
+        link.appwrite_user_id.as_str(),
         None,
     )
     .await

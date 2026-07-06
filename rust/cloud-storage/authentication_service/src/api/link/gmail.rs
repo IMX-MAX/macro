@@ -96,7 +96,7 @@ pub(crate) struct InitGmailLinkQueryParams {
             (status = 500, body=ErrorResponse),
         )
     )]
-#[tracing::instrument(skip(ctx, ip_context, user_context, permissions), fields(client_ip=%ip_context, user_id=%user_context.user_context.user_id, fusion_user_id=%user_context.user_context.fusion_user_id), err)]
+#[tracing::instrument(skip(ctx, ip_context, user_context, permissions), fields(client_ip=%ip_context, user_id=%user_context.user_context.user_id, appwrite_user_id=%user_context.user_context.appwrite_user_id), err)]
 pub async fn init_gmail_link_handler(
     State(ctx): State<ApiContext>,
     query: Query<InitGmailLinkQueryParams>,
@@ -115,7 +115,7 @@ pub async fn init_gmail_link_handler(
     let count =
         macro_db_client::in_progress_user_link::count_existing_in_progress_user_links_for_user(
             &ctx.db,
-            &user_context.user_context.fusion_user_id,
+            &user_context.user_context.appwrite_user_id,
         )
         .await?;
 
@@ -125,7 +125,7 @@ pub async fn init_gmail_link_handler(
 
     let link_id = macro_db_client::in_progress_user_link::create_in_progress_user_link(
         &ctx.db,
-        &user_context.user_context.fusion_user_id,
+        &user_context.user_context.appwrite_user_id,
     )
     .await?;
 
@@ -253,7 +253,7 @@ pub async fn check_gmail_link_status_handler(
     {
         let links = ctx
             .auth_client
-            .get_links(&user_context.user_context.fusion_user_id, None)
+            .get_links(&user_context.user_context.appwrite_user_id, None)
             .await
             .map_err(|e| GmailLinkStatusError::Internal(e.into()))?;
 

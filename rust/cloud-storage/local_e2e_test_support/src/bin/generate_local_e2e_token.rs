@@ -31,8 +31,8 @@ fn main() -> anyhow::Result<()> {
     let macro_user_id = read_arg("macro-user-id")
         .or_else(|| seed_user.map(|user| user.user_id.clone()))
         .unwrap_or_else(|| format!("macro|{email}"));
-    let fusion_user_id = read_arg("fusion-user-id")
-        .or_else(|| seed_user.map(|user| user.fusion_user_id.clone()))
+    let appwrite_user_id = read_arg("fusion-user-id")
+        .or_else(|| seed_user.map(|user| user.appwrite_user_id.clone()))
         .or_else(|| seed_user.map(|user| user.macro_user_id.clone()))
         .unwrap_or_else(|| "00000000-0000-0000-0003-000000000001".to_owned());
 
@@ -63,7 +63,7 @@ fn main() -> anyhow::Result<()> {
     let token = encode_local_jwt_claims_with(
         &config,
         LocalJwtClaims {
-            fusion_user_id: &fusion_user_id,
+            appwrite_user_id: &appwrite_user_id,
             macro_user_id: &macro_user_id,
             organization_id,
             issuer: issuer.as_deref(),

@@ -4,7 +4,7 @@ use sqlx::types::Uuid;
 pub async fn update_message_read_status(
     tx: &mut sqlx::PgConnection,
     message_id: Uuid,
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
     is_read: bool,
 ) -> anyhow::Result<Option<Uuid>> {
     let result = sqlx::query!(
@@ -17,12 +17,12 @@ pub async fn update_message_read_status(
         WHERE
             m.id = $2
             AND m.link_id = l.id
-            AND l.fusionauth_user_id = $3
+            AND l.appwrite_user_id = $3
         RETURNING m.id
             "#,
         is_read,
         message_id,
-        fusionauth_user_id
+        appwrite_user_id
     )
     .fetch_optional(tx)
     .await?;
@@ -30,7 +30,7 @@ pub async fn update_message_read_status(
     if result.is_none() {
         tracing::warn!(
             message_id = %message_id,
-            user_id = %fusionauth_user_id,
+            user_id = %appwrite_user_id,
             "No message was updated - message may not exist or doesn't belong to the user"
         );
     }
@@ -45,7 +45,7 @@ pub async fn update_message_read_status(
 pub async fn update_message_read_status_batch<'e, E>(
     executor: E,
     message_ids: Vec<Uuid>,
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
     is_read: bool,
 ) -> anyhow::Result<usize>
 where
@@ -65,12 +65,12 @@ where
         WHERE
             m.id = ANY($2)
             AND m.link_id = l.id
-            AND l.fusionauth_user_id = $3
+            AND l.appwrite_user_id = $3
         RETURNING m.id
         "#,
         is_read,
         &message_ids,
-        fusionauth_user_id
+        appwrite_user_id
     )
     .fetch_all(executor)
     .await?;
@@ -81,7 +81,7 @@ where
         tracing::warn!(
             requested_count = message_ids.len(),
             updated_count = updated_count,
-            user_id = %fusionauth_user_id,
+            user_id = %appwrite_user_id,
             "Some messages were not updated - they may not exist or don't belong to the user"
         );
     }
@@ -93,7 +93,7 @@ where
 pub async fn update_message_starred_status_batch<'e, E>(
     executor: E,
     message_ids: Vec<Uuid>,
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
     is_starred: bool,
 ) -> anyhow::Result<usize>
 where
@@ -113,12 +113,12 @@ where
         WHERE
             m.id = ANY($2)
             AND m.link_id = l.id
-            AND l.fusionauth_user_id = $3
+            AND l.appwrite_user_id = $3
         RETURNING m.id
         "#,
         is_starred,
         &message_ids,
-        fusionauth_user_id
+        appwrite_user_id
     )
     .fetch_all(executor)
     .await?;
@@ -129,7 +129,7 @@ where
         tracing::warn!(
             requested_count = message_ids.len(),
             updated_count = updated_count,
-            user_id = %fusionauth_user_id,
+            user_id = %appwrite_user_id,
             "Some messages were not updated - they may not exist or don't belong to the user"
         );
     }
