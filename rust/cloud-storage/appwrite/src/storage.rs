@@ -198,3 +198,209 @@ pub fn get_file_view_url(
         client.base_url(), bucket_id, file_id, client.project_id()
     )
 }
+
+/// A page of files returned by [`list_files`].
+#[derive(serde::Deserialize, Debug, Clone)]
+pub struct FileList {
+    /// Total number of files matching the query.
+    pub total: u64,
+    /// The files in this page.
+    pub files: Vec<AppwriteFile>,
+}
+
+/// Lists files in a bucket, applying the given Appwrite query strings.
+///
+/// Query strings follow Appwrite's query DSL, e.g.
+/// `startsWith("name", "foo/")`, `limit(100)`, `offset(100)`.
+#[tracing::instrument(skip(client), err)]
+pub async fn list_files(
+    client: &AppwriteClient,
+    bucket_id: &str,
+    queries: &[String],
+) -> Result<FileList, AppwriteClientError> {
+    let url = format!("{}/v1/storage/buckets/{}/files", client.base_url(), bucket_id);
+
+    let mut request = client.server_client().client().get(&url);
+    if !queries.is_empty() {
+        request = request.query(&queries.iter().map(|q| ("queries[]", q)).collect::<Vec<_>>());
+    }
+
+    let response = request
+        .send()
+        .await
+        .context("failed to list files from Appwrite Storage")
+        .map_err(AppwriteClientError::Unexpected)?;
+
+    if !response.status().is_success() {
+        return Err(AppwriteClientError::from_response(response).await);
+    }
+
+    response
+        .json::<FileList>()
+        .await
+        .context("failed to parse Appwrite file list response")
+        .map_err(AppwriteClientError::Unexpected)
+}
+
+/// A blob store backed by a single Appwrite Storage bucket.
+///
+/// [`AppwriteStorage`] presents an S3-like, key-addressed interface on top of
+/// Appwrite Storage so that services which previously stored blobs in an S3
+/// bucket can store them in an Appwrite bucket instead.
+///
+/// ## Key mapping
+///
+/// Appwrite file IDs are limited to 36 characters and a restricted alphabet,
+/// so arbitrary storage keys (which look like `user_id/document_id/version`)
+/// cannot be used directly. Instead the original key is:
+///
+/// - stored verbatim as the Appwrite file **name** (used for prefix queries), and
+/// - hashed into a deterministic, valid file **ID** via [`AppwriteStorage::file_id`].
+///
+/// This keeps `get`/`put`/`delete` O(1) by key while still supporting
+/// prefix-based listing and deletion via name queries.
+#[derive(Clone, Debug)]
+pub struct AppwriteStorage {
+    client: AppwriteClient,
+    bucket_id: String,
+}
+
+impl AppwriteStorage {
+    /// Creates a new bucket-bound storage handle.
+    pub fn new(client: AppwriteClient, bucket_id: impl Into<String>) -> Self {
+        Self {
+            client,
+            bucket_id: bucket_id.into(),
+        }
+    }
+
+    /// Returns the bucket ID this handle is bound to.
+    pub fn bucket_id(&self) -> &str {
+        &self.bucket_id
+    }
+
+    /// Maps an arbitrary storage key to a deterministic, valid Appwrite file ID.
+    ///
+    /// Uses the first 32 hex characters (128 bits) of the SHA-256 of the key.
+    /// Collisions are astronomically unlikely, and the result only ever
+    /// contains `[0-9a-f]`, which satisfies Appwrite's file-ID constraints
+    /// (max 36 chars, must not start with a special character).
+    pub fn file_id(key: &str) -> String {
+        use sha2::{Digest, Sha256};
+        let digest = Sha256::digest(key.as_bytes());
+        hex::encode(digest)[..32].to_string()
+    }
+
+    /// Uploads (or overwrites) the blob stored at `key`.
+    ///
+    /// Appwrite rejects creating a file whose ID already exists, so any
+    /// existing object at this key is deleted first to give S3-like
+    /// overwrite semantics.
+    #[tracing::instrument(skip(self, content), err)]
+    pub async fn put(
+        &self,
+        key: &str,
+        content: &[u8],
+        content_type: &str,
+    ) -> Result<AppwriteFile, AppwriteClientError> {
+        let file_id = Self::file_id(key);
+        // Best-effort delete so re-uploads to the same key succeed.
+        self.delete(key).await?;
+        create_file(
+            &self.client,
+            &self.bucket_id,
+            &file_id,
+            key,
+            content,
+            content_type,
+        )
+        .await
+    }
+
+    /// Downloads the blob stored at `key`.
+    #[tracing::instrument(skip(self), err)]
+    pub async fn get(&self, key: &str) -> Result<Vec<u8>, AppwriteClientError> {
+        download_file(&self.client, &self.bucket_id, &Self::file_id(key)).await
+    }
+
+    /// Returns whether a blob exists at `key`.
+    #[tracing::instrument(skip(self), err)]
+    pub async fn exists(&self, key: &str) -> Result<bool, AppwriteClientError> {
+        match get_file(&self.client, &self.bucket_id, &Self::file_id(key)).await {
+            Ok(_) => Ok(true),
+            Err(AppwriteClientError::ApiError { status: 404, .. }) => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Deletes the blob stored at `key`. Missing objects are treated as success.
+    #[tracing::instrument(skip(self), err)]
+    pub async fn delete(&self, key: &str) -> Result<(), AppwriteClientError> {
+        match delete_file(&self.client, &self.bucket_id, &Self::file_id(key)).await {
+            Ok(()) => Ok(()),
+            Err(AppwriteClientError::ApiError { status: 404, .. }) => Ok(()),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Copies the blob at `source_key` to `destination_key`.
+    ///
+    /// Appwrite has no server-side copy, so the bytes are downloaded and
+    /// re-uploaded.
+    #[tracing::instrument(skip(self), err)]
+    pub async fn copy(
+        &self,
+        source_key: &str,
+        destination_key: &str,
+    ) -> Result<(), AppwriteClientError> {
+        let file = get_file(&self.client, &self.bucket_id, &Self::file_id(source_key)).await?;
+        let bytes = self.get(source_key).await?;
+        self.put(destination_key, &bytes, &file.mime_type).await?;
+        Ok(())
+    }
+
+    /// Lists every key stored under the given `prefix`, paging through results.
+    #[tracing::instrument(skip(self), err)]
+    pub async fn list_prefix(&self, prefix: &str) -> Result<Vec<String>, AppwriteClientError> {
+        const PAGE_SIZE: u64 = 100;
+        let mut offset = 0u64;
+        let mut keys = Vec::new();
+
+        loop {
+            let queries = vec![
+                format!("startsWith(\"name\", \"{}\")", escape_query_value(prefix)),
+                format!("limit({})", PAGE_SIZE),
+                format!("offset({})", offset),
+            ];
+            let page = list_files(&self.client, &self.bucket_id, &queries).await?;
+            let count = page.files.len() as u64;
+            keys.extend(page.files.into_iter().map(|f| f.name));
+
+            if count < PAGE_SIZE {
+                break;
+            }
+            offset += PAGE_SIZE;
+        }
+
+        Ok(keys)
+    }
+
+    /// Deletes every blob stored under the given `prefix`.
+    #[tracing::instrument(skip(self), err)]
+    pub async fn delete_prefix(&self, prefix: &str) -> Result<(), AppwriteClientError> {
+        for key in self.list_prefix(prefix).await? {
+            self.delete(&key).await?;
+        }
+        Ok(())
+    }
+
+    /// Returns a view URL for the blob stored at `key`.
+    pub fn view_url(&self, key: &str) -> String {
+        get_file_view_url(&self.client, &self.bucket_id, &Self::file_id(key))
+    }
+}
+
+/// Escapes a value for safe inclusion in an Appwrite query string literal.
+fn escape_query_value(value: &str) -> String {
+    value.replace('\\', "\\\\").replace('"', "\\\"")
+}

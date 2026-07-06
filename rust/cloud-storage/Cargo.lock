@@ -425,6 +425,28 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2a4385e2e34eb35d6b3efe798b9eb88096925d87726c0798709bf56d9ed84af3"
 
 [[package]]
+name = "appwrite"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "chrono",
+ "futures",
+ "hex",
+ "macro_env",
+ "reqwest 0.13.4",
+ "serde",
+ "serde_json",
+ "serde_urlencoded",
+ "sha2 0.10.9",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+ "urlencoding",
+ "workspace-hack",
+]
+
+[[package]]
 name = "aquamarine"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -889,6 +911,7 @@ version = "0.1.0"
 dependencies = [
  "analytics_client",
  "anyhow",
+ "appwrite",
  "async-stripe",
  "async-stripe-webhook",
  "aws-sdk-secretsmanager",
@@ -908,7 +931,6 @@ dependencies = [
  "email_validator",
  "entity_access",
  "foreign_entity",
- "fusionauth",
  "futures",
  "github",
  "http-body-util",
@@ -3916,6 +3938,7 @@ dependencies = [
  "ai_usage",
  "analytics_client",
  "anyhow",
+ "appwrite",
  "async-graphql",
  "async-graphql-axum",
  "aws-sdk-dynamodb",
@@ -5155,24 +5178,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "42703706b716c37f96a77aea830392ad231f44c9e9a67872fa5548707e11b11c"
 
 [[package]]
-name = "fusionauth"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "macro_env",
- "reqwest 0.13.4",
- "serde",
- "serde_json",
- "serde_urlencoded",
- "thiserror 2.0.18",
- "tokio",
- "tracing",
- "urlencoding",
- "workspace-hack",
-]
-
-[[package]]
 name = "futf"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5466,6 +5471,7 @@ name = "github"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "appwrite",
  "axum",
  "axum-extra",
  "chrono",
@@ -5473,7 +5479,6 @@ dependencies = [
  "documents",
  "entity_access",
  "foreign_entity",
- "fusionauth",
  "hex",
  "hmac 0.12.1",
  "http-body-util",
@@ -7779,9 +7784,9 @@ name = "mcp_auth_proxy"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "appwrite",
  "axum",
  "base64 0.22.1",
- "fusionauth",
  "macro_auth",
  "macro_user_id",
  "redis",
@@ -7836,6 +7841,7 @@ dependencies = [
  "ai_toolset",
  "ai_usage",
  "anyhow",
+ "appwrite",
  "aws-sdk-secretsmanager",
  "aws-sdk-sqs",
  "axum",
@@ -7852,7 +7858,6 @@ dependencies = [
  "entity_access_management",
  "foreign_entity",
  "frecency",
- "fusionauth",
  "http 1.4.0",
  "lexical_client",
  "macro_auth",
@@ -11637,6 +11642,7 @@ name = "seed_cli"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "appwrite",
  "aws-sdk-s3",
  "channels",
  "chrono",
@@ -11644,7 +11650,6 @@ dependencies = [
  "comms_db_client",
  "email_db_client",
  "entity_access_db_utils",
- "fusionauth",
  "futures",
  "macro_aws_config",
  "macro_db_client",

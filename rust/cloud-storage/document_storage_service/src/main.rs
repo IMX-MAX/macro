@@ -324,11 +324,43 @@ async fn main() -> anyhow::Result<()> {
         frecency_storage.clone(),
     ));
 
-    let s3 = Arc::new(S3::new(
+    // Optionally serve the document storage bucket from Appwrite Storage
+    // instead of S3. Enabled only when all four APPWRITE_* vars are present.
+    let appwrite_storage = match (
+        config::AppwriteBaseUrl::new(),
+        config::AppwriteProjectId::new(),
+        config::AppwriteApiKey::new(),
+        config::AppwriteStorageBucketId::new(),
+    ) {
+        (Some(base_url), Some(project_id), Some(api_key), Some(bucket_id)) => {
+            tracing::info!(
+                bucket_id = bucket_id.as_ref(),
+                "appwrite storage backend enabled for document storage bucket"
+            );
+            // Storage only needs project ID, API key, and base URL; the
+            // OAuth/Google fields are unused for the Storage API.
+            let client = appwrite::AppwriteClient::new(
+                project_id.as_ref().to_string(),
+                api_key.as_ref().to_string(),
+                base_url.as_ref().to_string(),
+                String::new(),
+                String::new(),
+                String::new(),
+            );
+            Some(appwrite::storage::AppwriteStorage::new(
+                client,
+                bucket_id.as_ref().to_string(),
+            ))
+        }
+        _ => None,
+    };
+
+    let s3 = Arc::new(S3::new_with_appwrite(
         s3_client,
         config.document_storage_bucket.as_ref(),
         config.docx_document_upload_bucket.as_ref(),
         config.upload_staging_bucket.as_ref(),
+        appwrite_storage,
     ));
     let system_properties_service = Arc::new(system_properties_service);
 

@@ -9,6 +9,7 @@ anyhow = { workspace = true }
 base64 = { workspace = true }
 chrono = { workspace = true }
 futures = { workspace = true }
+hex = { workspace = true }
 macro_env = { path = "../macro_env" }
 reqwest = { workspace = true }
 serde = { workspace = true }

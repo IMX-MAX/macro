@@ -69,6 +69,18 @@ maybe_env_vars! {
     /// Optional Meta test event code — routes events to Meta's test events
     /// view instead of production tracking.
     pub struct MetaTestEventCode;
+    /// Base URL of the Appwrite server (e.g. `https://appwrite.macro.com`).
+    /// Required to enable the Appwrite storage backend.
+    pub struct AppwriteBaseUrl;
+    /// Appwrite project ID. Required to enable the Appwrite storage backend.
+    pub struct AppwriteProjectId;
+    /// Appwrite server API key with Storage scope. Required to enable the
+    /// Appwrite storage backend.
+    pub struct AppwriteApiKey;
+    /// Appwrite Storage bucket ID that replaces the S3 document storage
+    /// bucket. When set (together with the other `APPWRITE_*` vars), document
+    /// blob reads/writes/deletes are served by Appwrite instead of S3.
+    pub struct AppwriteStorageBucketId;
 }
 
 /// The configuration parameters for the application.
@@ -146,6 +158,15 @@ pub struct Config {
     pub call_recording_s3_access_key: CallRecordingS3AccessKey,
     pub call_recording_s3_secret: CallRecordingS3Secret,
     pub meta_test_event_code: MetaTestEventCode,
+
+    /// Base URL of the Appwrite server (optional; enables Appwrite storage).
+    pub appwrite_base_url: AppwriteBaseUrl,
+    /// Appwrite project ID (optional; enables Appwrite storage).
+    pub appwrite_project_id: AppwriteProjectId,
+    /// Appwrite server API key (optional; enables Appwrite storage).
+    pub appwrite_api_key: AppwriteApiKey,
+    /// Appwrite Storage bucket ID (optional; enables Appwrite storage).
+    pub appwrite_storage_bucket_id: AppwriteStorageBucketId,
 }
 
 impl Config {
