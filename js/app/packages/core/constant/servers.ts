@@ -1,3 +1,5 @@
+import { USE_VERCEL_BACKEND, VERCEL_API_HOST } from './vercelBackend';
+
 const serverHostLocal: Servers = {
   'auth-service': 'http://localhost:8080',
   'auth-logout': 'http://localhost:3000', // TODO: make work with local fusionauth later
@@ -51,10 +53,33 @@ const proxyOrigin: string | undefined = import.meta.env
   .VITE_LOCAL_BACKEND_ORIGIN;
 const wsProxyOrigin = proxyOrigin?.replace(/^http/, 'ws');
 
-export const SERVER_HOSTS: Servers =
+/** Same-origin Vercel serverless routes replace Rust microservices. */
+const vercelBackendHosts: Servers = {
+  'auth-service': VERCEL_API_HOST,
+  'auth-logout': VERCEL_API_HOST,
+  'pdf-service': VERCEL_API_HOST,
+  'document-storage-service': VERCEL_API_HOST,
+  'websocket-service': VERCEL_API_HOST,
+  'cognition-service': VERCEL_API_HOST,
+  'connection-gateway': VERCEL_API_HOST,
+  'notification-service': VERCEL_API_HOST,
+  'static-file': VERCEL_API_HOST,
+  'unfurl-service': VERCEL_API_HOST,
+  contacts: VERCEL_API_HOST,
+  'email-service': VERCEL_API_HOST,
+  'image-proxy-service': VERCEL_API_HOST,
+  'scheduled-action': VERCEL_API_HOST,
+};
+
+function withVercelBackend(servers: Servers): Servers {
+  return USE_VERCEL_BACKEND ? vercelBackendHosts : servers;
+}
+
+export const SERVER_HOSTS: Servers = withVercelBackend(
   import.meta.env.MODE === 'development'
     ? selectLocalServers()
-    : serverHostRemote;
+    : serverHostRemote
+);
 
 function proxyServers(): Servers | undefined {
   if (!proxyOrigin || !wsProxyOrigin) return undefined;

@@ -1,4 +1,6 @@
 import { LOCAL_ONLY } from '@core/constant/featureFlags';
+import { USE_VERCEL_BACKEND } from '@core/constant/vercelBackend';
+import { createAppwriteJwt } from '@core/lib/appwrite';
 import type { ObjectLike, ResultError } from '@core/util/result';
 import {
   type BaseFetchErrorCode,
@@ -22,6 +24,13 @@ function isExpired(token: string) {
 
 let macroApiTokenPromise: Promise<string> | null = null;
 export async function getMacroApiToken() {
+  if (USE_VERCEL_BACKEND) {
+    const jwt = await createAppwriteJwt();
+    if (jwt) {
+      return jwt;
+    }
+  }
+
   if (LOCAL_ONLY) {
     const apiToken = import.meta.env.__LOCAL_JWT__;
     if (apiToken) {

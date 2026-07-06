@@ -71,9 +71,10 @@ export const createAppViteConfig = (): UserConfigFn => {
   return ({ command, mode }) => {
     const ENV_MODE = process.env.MODE ?? mode;
     const NO_MINIFY = process.env.NO_MINIFY === 'true';
+    const useVercelBackend = process.env.VITE_VERCEL_BACKEND === 'true';
 
     return {
-      base: command === 'serve' ? '/' : '/app',
+      base: useVercelBackend ? '/' : command === 'serve' ? '/' : '/app',
       assetsInclude: ['**/*.glb'],
       css: {
         preprocessorMaxWorkers: true,

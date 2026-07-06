@@ -18,7 +18,9 @@
     "format": "bunx --bun biome format --write",
     "fix": "bunx --bun biome lint --write",
     "clean": "bun scripts/clean-env.js",
-    "knip": "bunx --bun knip"
+    "knip": "bunx --bun knip",
+    "setup-appwrite": "bun scripts/setup-appwrite-collections.mts",
+    "dev:vercel": "VITE_VERCEL_BACKEND=true cd packages/app && bun run --bun dev"
   },
   "dependencies": {
     "@aws-crypto/sha256-js": "^5.2.0",
@@ -98,6 +100,7 @@
     "loro-crdt": "1.13.3",
     "nanoid": "^3.3.7",
     "neverthrow": "^8.2.0",
+    "node-appwrite": "^17.0.0",
     "posthog-js": "^1.387.0",
     "quill": "^2.0.3",
     "short-uuid": "^5.2.0",
@@ -125,6 +128,7 @@
     "@graphql-codegen/typed-document-node": "^7.0.3",
     "@graphql-codegen/typescript-operations": "^6.0.5",
     "@playwright/test": "^1.55.1",
+    "@vercel/node": "^5.3.0",
     "@solidjs/meta": "^0.29.4",
     "@solidjs/testing-library": "^0.8.10",
     "@testing-library/user-event": "^14.6.1",

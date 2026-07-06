@@ -1,7 +1,10 @@
 import { useAnalytics } from '@app/component/analytics-context';
+import { ROUTER_BASE_CONCAT } from '@app/constants/routerBase';
 import type { AnalyticsProvider } from '@app/lib/analytics';
 import { SERVER_HOSTS } from '@core/constant/servers';
+import { USE_VERCEL_BACKEND } from '@core/constant/vercelBackend';
 import { useEmailLinks } from '@core/email-link';
+import { account } from '@core/lib/appwrite';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import type { RedirectLocation } from '@core/util/authRedirect';
 import { unsetTokenPromise } from '@core/util/fetchWithToken';
@@ -10,6 +13,7 @@ import { invalidateAllAfterLogin } from '@queries/auth/user-info';
 import { authServiceClient } from '@service-auth/client';
 import { useLocation } from '@solidjs/router';
 import { invoke } from '@tauri-apps/api/core';
+import { OAuthProvider } from 'appwrite';
 
 export function useSsoLogin(opts?: { signupMode?: boolean }) {
   const analytics = useAnalytics();
@@ -21,6 +25,19 @@ export function useSsoLogin(opts?: { signupMode?: boolean }) {
     const analyticsProviders: AnalyticsProvider[] = opts?.signupMode
       ? ['ga', 'meta-pixel', 'posthog']
       : ['posthog'];
+
+    if (USE_VERCEL_BACKEND && idp_name.toLowerCase().includes('google')) {
+      analytics.track(analyticsEvent, { method: idp_name }, analyticsProviders);
+      const successUrl = location.state?.originalLocation
+        ? `${window.location.origin}${location.state.originalLocation.pathname}${location.state.originalLocation.search}${location.state.originalLocation.hash}`
+        : window.location.href;
+      account.createOAuth2Session(
+        OAuthProvider.Google,
+        successUrl,
+        `${window.location.origin}${ROUTER_BASE_CONCAT}/login`
+      );
+      return;
+    }
 
     const authUrl = new URL(`${SERVER_HOSTS['auth-service']}/login/sso`);
     authUrl.searchParams.set('idp_name', idp_name);
