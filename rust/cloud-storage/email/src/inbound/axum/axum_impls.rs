@@ -234,7 +234,7 @@ where
         }) = parts.extract_with_state(state).await?;
         let res = <EmailRouterState<U>>::from_ref(state)
             .inner
-            .get_link_by_auth_id_and_macro_id(&user_context.fusion_user_id, macro_user_id)
+            .get_link_by_auth_id_and_macro_id(&user_context.appwrite_user_id, macro_user_id)
             .await?;
         Ok(Self(res, PhantomData))
     }

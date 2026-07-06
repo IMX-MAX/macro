@@ -36,7 +36,7 @@ impl GithubRepo for PgGithubRepo {
     ) -> Result<GithubLink, Self::Err> {
         let link = sqlx::query!(
         r#"
-        SELECT id, macro_id, fusionauth_user_id as "fusionauth_user_id: Uuid", github_username, github_user_id, created_at, updated_at
+        SELECT id, macro_id, appwrite_user_id as "appwrite_user_id: Uuid", github_username, github_user_id, created_at, updated_at
         FROM github_links
         WHERE macro_id = $1
         "#,
@@ -47,7 +47,7 @@ impl GithubRepo for PgGithubRepo {
                 macro_id: MacroUserIdStr::parse_from_str(&r.macro_id)
                 .map_err(|e| sqlx::Error::Decode(Box::new(e)))?
                 .into_owned(),
-                fusionauth_user_id: r.fusionauth_user_id,
+                appwrite_user_id: r.appwrite_user_id,
                 github_username: r.github_username,
                 github_user_id: r.github_user_id,
                 created_at: r.created_at,
@@ -69,7 +69,7 @@ impl GithubRepo for PgGithubRepo {
     ) -> Result<GithubLink, Self::Err> {
         let link = sqlx::query!(
         r#"
-        SELECT id, macro_id, fusionauth_user_id as "fusionauth_user_id: Uuid", github_username, github_user_id, created_at, updated_at
+        SELECT id, macro_id, appwrite_user_id as "appwrite_user_id: Uuid", github_username, github_user_id, created_at, updated_at
         FROM github_links
         WHERE github_user_id = $1
         "#,
@@ -80,7 +80,7 @@ impl GithubRepo for PgGithubRepo {
                 macro_id: MacroUserIdStr::parse_from_str(&r.macro_id)
                 .map_err(|e| sqlx::Error::Decode(Box::new(e)))?
                 .into_owned(),
-                fusionauth_user_id: r.fusionauth_user_id,
+                appwrite_user_id: r.appwrite_user_id,
                 github_username: r.github_username,
                 github_user_id: r.github_user_id,
                 created_at: r.created_at,
@@ -99,7 +99,7 @@ impl GithubRepo for PgGithubRepo {
     async fn get_github_link_by_id(&self, id: &uuid::Uuid) -> Result<GithubLink, Self::Err> {
         let link = sqlx::query!(
         r#"
-        SELECT id, macro_id, fusionauth_user_id as "fusionauth_user_id: Uuid", github_username, github_user_id, created_at, updated_at
+        SELECT id, macro_id, appwrite_user_id as "appwrite_user_id: Uuid", github_username, github_user_id, created_at, updated_at
         FROM github_links
         WHERE id = $1
         "#,
@@ -110,7 +110,7 @@ impl GithubRepo for PgGithubRepo {
                 macro_id: MacroUserIdStr::parse_from_str(&r.macro_id)
                 .map_err(|e| sqlx::Error::Decode(Box::new(e)))?
                 .into_owned(),
-                fusionauth_user_id: r.fusionauth_user_id,
+                appwrite_user_id: r.appwrite_user_id,
                 github_username: r.github_username,
                 github_user_id: r.github_user_id,
                 created_at: r.created_at,
@@ -129,12 +129,12 @@ impl GithubRepo for PgGithubRepo {
     async fn insert_github_link(&self, link: &GithubLink) -> Result<(), Self::Err> {
         sqlx::query!(
                   r#"
-                  INSERT INTO github_links (id, macro_id, fusionauth_user_id, github_username, github_user_id, created_at, updated_at)
+                  INSERT INTO github_links (id, macro_id, appwrite_user_id, github_username, github_user_id, created_at, updated_at)
                   VALUES ($1, $2, $3, $4, $5, $6, $7)
                   "#,
                   link.id,
                   link.macro_id.as_ref(),
-                  link.fusionauth_user_id,
+                  link.appwrite_user_id,
                   link.github_username,
                   link.github_user_id,
                   link.created_at,

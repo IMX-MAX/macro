@@ -26,10 +26,10 @@ env_vars! {
     pub struct LivekitServerUrl;
     pub struct LivekitApiKey;
     pub struct LivekitApiSecret;
-    /// OpenAI API key used to generate task-dedup embeddings. Required —
-    /// injected as `OPENAI_API_KEY` from the `openai-key` secret by the
-    /// infra stack, the same way `document_cognition_service` consumes it.
-    pub struct OpenaiApiKey;
+    /// Mistral API key used to generate task-dedup embeddings. Required —
+    /// injected as `MISTRAL_API_KEY` from the `mistral-key` secret by the
+    /// infra stack.
+    pub struct MistralApiKey;
     /// Cohere API key used by the task-dedup reranker. Required — injected
     /// as `COHERE_API_KEY`, following the same pattern as `OPENAI_API_KEY`.
     pub struct CohereApiKey;
@@ -95,7 +95,7 @@ pub struct Config {
     pub livekit_server_url: LivekitServerUrl,
     pub livekit_api_key: LivekitApiKey,
     pub livekit_api_secret: LivekitApiSecret,
-    pub openai_api_key: OpenaiApiKey,
+    pub mistral_api_key: MistralApiKey,
     pub cohere_api_key: CohereApiKey,
     pub github_webhook_secret_key: LocalOrRemoteSecret<GithubWebhookSecretKey>,
     pub github_sync_app_pem_secret_key: LocalOrRemoteSecret<GithubSyncAppPemSecretKey>,

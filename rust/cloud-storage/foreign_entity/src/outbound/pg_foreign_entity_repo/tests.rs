@@ -605,7 +605,7 @@ async fn insert_github_link(pool: &PgPool, macro_id: &str, github_user_id: &str)
 
     sqlx::query(
         r#"
-        INSERT INTO github_links (id, macro_id, fusionauth_user_id, github_username, github_user_id)
+        INSERT INTO github_links (id, macro_id, appwrite_user_id, github_username, github_user_id)
         VALUES ($1, $2, $3, $4, $5)
         "#,
     )

@@ -13,7 +13,7 @@ use crate::api::context::ApiContext;
 #[derive(serde::Deserialize, Debug)]
 pub struct DeleteInboxGrantUserQueryParams {
     /// The dedicated FusionAuth user minted for a shared mailbox.
-    pub fusionauth_user_id: String,
+    pub appwrite_user_id: String,
 }
 
 /// Hard-deletes the dedicated FusionAuth user minted for a shared mailbox, once the
@@ -26,15 +26,15 @@ pub struct DeleteInboxGrantUserQueryParams {
 pub async fn handler(
     State(ctx): State<ApiContext>,
     _valid_access: ValidInternalKey,
-    extract::Query(DeleteInboxGrantUserQueryParams { fusionauth_user_id }): extract::Query<
+    extract::Query(DeleteInboxGrantUserQueryParams { appwrite_user_id }): extract::Query<
         DeleteInboxGrantUserQueryParams,
     >,
 ) -> Result<Response, Response> {
-    match ctx.auth_client.get_user_active(&fusionauth_user_id).await {
+    match ctx.auth_client.get_user_active(&appwrite_user_id).await {
         Ok(false) => {}
         Ok(true) => {
             tracing::error!(
-                %fusionauth_user_id,
+                %appwrite_user_id,
                 "delete_inbox_grant_user: refusing to delete an active user"
             );
             return Err((
@@ -60,7 +60,7 @@ pub async fn handler(
         }
     }
 
-    match ctx.auth_client.delete_user(&fusionauth_user_id).await {
+    match ctx.auth_client.delete_user(&appwrite_user_id).await {
         // Already gone (possibly deleted between the state check above and here) — the
         // endpoint is idempotent, so treat as success.
         Ok(()) | Err(FusionAuthClientError::UserDoesNotExist) => {}

@@ -6,7 +6,6 @@ name: macro
 
 include:
   - docker-compose-databases.yml
-  - infra/stacks/fusionauth-instance/docker-compose.yml
 
 x-common-env: &common-env
   # The xtask orchestrator points this at a per-instance generated env file via
@@ -35,7 +34,7 @@ services:
 
   # ============================================================================
   # authentication-service (Port 8080)
-  # Primary auth service - depends on FusionAuth, Redis, MacroDB
+  # Primary auth service - depends on Appwrite, Redis, MacroDB
   # ============================================================================
   authentication-service:
     <<: [*common-env, *rust-services-image]
@@ -44,7 +43,7 @@ services:
       - "8080:8080"
     depends_on:
       - postgres
-      - fusionauth
+      - appwrite
       - redis
     networks:
       - auth

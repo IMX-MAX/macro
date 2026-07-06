@@ -73,7 +73,7 @@ pub async fn handler(
         let backfill_job = email_db_client::backfill::job::insert::create_backfill_job(
             &ctx.db,
             link.id,
-            link.fusionauth_user_id.as_str(),
+            link.appwrite_user_id.as_str(),
             req_body.num_threads,
         )
         .await

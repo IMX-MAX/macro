@@ -10,7 +10,7 @@ use sqlx::types::Uuid;
 pub async fn create_backfill_job(
     pool: &PgPool,
     link_id: Uuid,
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
     num_threads: Option<i32>,
 ) -> anyhow::Result<Option<service::backfill::BackfillJob>> {
     let id = macro_uuid::generate_uuid_v7();
@@ -18,13 +18,13 @@ pub async fn create_backfill_job(
     let record = sqlx::query_as!(
         db::backfill::BackfillJob,
         r#"
-        INSERT INTO email_backfill_jobs (id, link_id, fusionauth_user_id, threads_requested_limit, status)
+        INSERT INTO email_backfill_jobs (id, link_id, appwrite_user_id, threads_requested_limit, status)
         VALUES ($1, $2, $3, $4, 'Init')
         ON CONFLICT (link_id) WHERE status IN ('Init', 'InProgress') DO NOTHING
         RETURNING
             id,
             link_id,
-            fusionauth_user_id,
+            appwrite_user_id,
             threads_requested_limit,
             total_threads,
             threads_retrieved_count,
@@ -34,7 +34,7 @@ pub async fn create_backfill_job(
         "#,
         id,
         link_id,
-        fusionauth_user_id,
+        appwrite_user_id,
         num_threads
     )
     .fetch_optional(pool)

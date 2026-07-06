@@ -143,7 +143,7 @@ pub struct InitParams {
             (status = 500, body=ErrorResponse),
     )
 )]
-#[tracing::instrument(skip(ctx, user_extractor), fields(user_id=user_extractor.user_context.user_id, fusionauth_user_id=user_extractor.user_context.fusion_user_id), err)]
+#[tracing::instrument(skip(ctx, user_extractor), fields(user_id=user_extractor.user_context.user_id, appwrite_user_id=user_extractor.user_context.appwrite_user_id), err)]
 pub async fn handler(
     State(ctx): State<ApiContext>,
     Query(InitParams {
@@ -167,7 +167,7 @@ pub async fn handler(
                 .await
                 .context("Failed to fetch in_progress_user_link")?;
 
-        if in_progress.macro_user_id.to_string() != user_context.fusion_user_id {
+        if in_progress.macro_user_id.to_string() != user_context.appwrite_user_id {
             return Err(InitError::BadRequest(
                 "link_id does not belong to the requesting user".to_string(),
             ));
@@ -320,7 +320,7 @@ pub async fn handler(
             // Data-source path (same-user re-link or brand-new email with no prior signup).
             if pg_repo
                 .link_by_fusionauth_email_provider(
-                    &user_context.fusion_user_id,
+                    &user_context.appwrite_user_id,
                     &linked_email,
                     UserProvider::Gmail,
                 )
@@ -400,24 +400,24 @@ pub async fn handler(
                     .auth_service_client
                     .relocate_inbox_grant(
                         &linked_email,
-                        &existing_link.fusionauth_user_id,
+                        &existing_link.appwrite_user_id,
                         &promoted.mailbox_fusion_id.to_string(),
                     )
                     .await
                 {
-                    Ok(shared_fusionauth_user_id) => {
+                    Ok(shared_appwrite_user_id) => {
                         const MAX_LINK_UPDATE_ATTEMPTS: u32 = 3;
                         for attempt in 1..=MAX_LINK_UPDATE_ATTEMPTS {
-                            match email_db_client::links::update::update_link_fusionauth_user_id(
+                            match email_db_client::links::update::update_link_appwrite_user_id(
                                 &ctx.db,
                                 promoted.link_id,
-                                &shared_fusionauth_user_id,
+                                &shared_appwrite_user_id,
                             )
                             .await
                             {
                                 Ok(()) => break,
                                 Err(e) if attempt < MAX_LINK_UPDATE_ATTEMPTS => {
-                                    tracing::warn!(error=?e, attempt, "Retrying link fusionauth_user_id update after grant relocation");
+                                    tracing::warn!(error=?e, attempt, "Retrying link appwrite_user_id update after grant relocation");
                                     tokio::time::sleep(std::time::Duration::from_millis(
                                         200 * u64::from(attempt),
                                     ))
@@ -427,8 +427,8 @@ pub async fn handler(
                                     tracing::error!(
                                         error=?e,
                                         link_id=%promoted.link_id,
-                                        shared_fusionauth_user_id=%shared_fusionauth_user_id,
-                                        "Failed to re-home link fusionauth_user_id after grant relocation; inbox token fetches will fail until the link is re-homed to the shared user"
+                                        shared_appwrite_user_id=%shared_appwrite_user_id,
+                                        "Failed to re-home link appwrite_user_id after grant relocation; inbox token fetches will fail until the link is re-homed to the shared user"
                                     );
                                 }
                             }
@@ -449,11 +449,11 @@ pub async fn handler(
                     .into_response());
             }
 
-            enforce_backfill_rate_limit(&ctx.db, &user_context.fusion_user_id, &linked_email)
+            enforce_backfill_rate_limit(&ctx.db, &user_context.appwrite_user_id, &linked_email)
                 .await?;
 
             let gmail_token =
-                fetch_gmail_token_for_email(&ctx, &user_context.fusion_user_id, &linked_email)
+                fetch_gmail_token_for_email(&ctx, &user_context.appwrite_user_id, &linked_email)
                     .await?;
             let watch_response = register_watch_recovering(&ctx.gmail_client, &gmail_token).await?;
 
@@ -465,7 +465,7 @@ pub async fn handler(
 
             let link = enable_gmail_sync_for(
                 tx.as_mut(),
-                &user_context.fusion_user_id,
+                &user_context.appwrite_user_id,
                 macro_user_id.clone(),
                 &linked_email,
                 &watch_response.history_id,
@@ -488,7 +488,7 @@ pub async fn handler(
     } else {
         let existing_link = pg_repo
             .link_by_fusionauth_and_macro_id(
-                &user_context.fusion_user_id,
+                &user_context.appwrite_user_id,
                 macro_user_id.clone(),
                 UserProvider::Gmail,
             )
@@ -502,7 +502,7 @@ pub async fn handler(
         let email = extract_email_with_response(&user_context.user_id)
             .map_err(|_| InitError::BadRequest("Failed to extract email".to_string()))?;
 
-        enforce_backfill_rate_limit(&ctx.db, &user_context.fusion_user_id, &email).await?;
+        enforce_backfill_rate_limit(&ctx.db, &user_context.appwrite_user_id, &email).await?;
 
         let gmail_token = email_service::util::gmail::auth::fetch_gmail_token_no_cache(
             &user_context,
@@ -522,7 +522,7 @@ pub async fn handler(
 
         let link = enable_gmail_sync_for(
             tx.as_mut(),
-            &user_context.fusion_user_id,
+            &user_context.appwrite_user_id,
             macro_user_id.clone(),
             &email,
             &watch_response.history_id,
@@ -559,7 +559,7 @@ pub async fn handler(
     let Some(backfill_job) = email_db_client::backfill::job::insert::create_backfill_job(
         &ctx.db,
         link.id,
-        link.fusionauth_user_id.as_str(),
+        link.appwrite_user_id.as_str(),
         None,
     )
     .await
@@ -586,7 +586,7 @@ pub async fn handler(
     email_db_client::links_history::insert::insert_email_link_history(
         &ctx.db,
         link.id,
-        &link.fusionauth_user_id,
+        &link.appwrite_user_id,
         link.email_address.0.as_ref(),
         link.provider,
     )
@@ -648,12 +648,12 @@ pub async fn handler(
 /// created so a rejected connect never has to tear down a half-provisioned inbox.
 async fn enforce_backfill_rate_limit(
     db: &sqlx::PgPool,
-    fusion_user_id: &str,
+    appwrite_user_id: &str,
     email_address: &str,
 ) -> Result<(), InitError> {
-    let recent_jobs = email_db_client::backfill::job::get::get_recent_jobs_by_fusionauth_user_id(
+    let recent_jobs = email_db_client::backfill::job::get::get_recent_jobs_by_appwrite_user_id(
         db,
-        fusion_user_id,
+        appwrite_user_id,
     )
     .await
     .context("Failed to fetch recent backfill jobs")?;
@@ -693,10 +693,10 @@ async fn register_watch_recovering(
 /// JWT subject's primary email.
 async fn fetch_gmail_token_for_email(
     ctx: &ApiContext,
-    fusion_user_id: &str,
+    appwrite_user_id: &str,
     linked_email: &str,
 ) -> Result<String, InitError> {
-    let key = TokenCacheKey::new(fusion_user_id, linked_email, UserProvider::Gmail.as_str());
+    let key = TokenCacheKey::new(appwrite_user_id, linked_email, UserProvider::Gmail.as_str());
 
     let conn = ctx
         .redis_client
@@ -718,11 +718,11 @@ async fn fetch_gmail_token_for_email(
 /// transaction; callers register the watch (external IO) beforehand and pass its `history_id`.
 /// Caller-provided identifiers let this serve the JWT-driven new-user signup, the
 /// `link_id`-driven add-inbox flow, and the self-link bootstrap (where both `macro_id`
-/// and `fusion_user_id` are the child's — the grant lives with the mailbox's own account).
+/// and `appwrite_user_id` are the child's — the grant lives with the mailbox's own account).
 #[tracing::instrument(skip(conn), err)]
 async fn enable_gmail_sync_for(
     conn: &mut sqlx::PgConnection,
-    fusion_user_id: &str,
+    appwrite_user_id: &str,
     macro_id: MacroUserIdStr<'static>,
     email_address: &str,
     history_id: &str,
@@ -732,7 +732,7 @@ async fn enable_gmail_sync_for(
     let link = link::Link {
         id: macro_uuid::generate_uuid_v7(),
         macro_id,
-        fusionauth_user_id: fusion_user_id.to_string(),
+        appwrite_user_id: appwrite_user_id.to_string(),
         email_address,
         provider: link::UserProvider::Gmail,
         is_sync_active: true,

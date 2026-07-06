@@ -18,7 +18,7 @@ use model::{response::ErrorResponse, user::UserContext};
 
 maybe_env_vars! {
     struct LocalUserId;
-    struct LocalFusionUserId;
+    struct LocalAppwriteUserId;
 }
 
 /// Attempts to decode the JWT and attach user to the request context
@@ -34,8 +34,8 @@ pub async fn handler(
             user_id: LocalUserId::new()
                 .map(|user_id| user_id.to_string())
                 .unwrap_or_else(|| "macro|orguser@org.com".to_string()),
-            fusion_user_id: LocalFusionUserId::new()
-                .map(|fusion_user_id| fusion_user_id.to_string())
+            appwrite_user_id: LocalAppwriteUserId::new()
+                .map(|appwrite_user_id| appwrite_user_id.to_string())
                 .unwrap_or_else(|| "set me!".to_string()),
             organization_id: Some(1),
             permissions: None,
@@ -88,15 +88,15 @@ pub async fn handler(
             }
         })?;
 
-    let (user_id, fusion_user_id, organization_id) = match jwt {
+    let (user_id, appwrite_user_id, organization_id) = match jwt {
         JwtToken::MacroAccessToken(token) => (
             token.macro_user_id,
-            token.root_macro_id.unwrap_or(token.fusion_user_id),
+            token.root_macro_id.unwrap_or(token.appwrite_user_id),
             token.macro_organization_id,
         ),
         JwtToken::MacroApiToken(token) => (
             token.macro_user_id,
-            token.fusion_user_id,
+            token.appwrite_user_id,
             token.macro_organization_id,
         ),
     };
@@ -104,7 +104,7 @@ pub async fn handler(
     // Attach user to the UserContext and to the request
     req.extensions_mut().insert(UserContext {
         user_id,
-        fusion_user_id,
+        appwrite_user_id,
         organization_id,
         permissions: None,
     });

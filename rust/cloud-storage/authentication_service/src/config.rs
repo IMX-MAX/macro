@@ -16,12 +16,10 @@ pub static BASE_URL: LazyLock<String> = LazyLock::new(|| {
 
 env_vars! {
     pub struct BaseUrl;
-    pub struct FusionAuthTenantId;
-    pub struct FusionAuthApiSecretKey;
-    pub struct FusionAuthClientId;
-    pub struct FusionAuthClientSecretKey;
-    pub struct FusionAuthBaseUrl;
-    pub struct FusionAuthOauthRedirectUri;
+    pub struct AppwriteProjectId;
+    pub struct AppwriteApiKey;
+    pub struct AppwriteBaseUrl;
+    pub struct AppwriteOauthRedirectUri;
     pub struct GoogleClientId;
     pub struct GoogleClientSecretKey;
     pub struct StripeSecretKey;
@@ -59,18 +57,14 @@ pub struct Config {
     pub database_url: DatabaseUrl,
     /// The Redis URI for the Redis this application should use.
     pub redis_uri: RedisUri,
-    /// FusionAuth Tenant Id
-    pub fusionauth_tenant_id: FusionAuthTenantId,
-    /// FusionAuth API key secret name
-    pub fusionauth_api_key_secret_key: FusionAuthApiSecretKey,
-    /// FusionAuth client id
-    pub fusionauth_client_id: FusionAuthClientId,
-    /// FusionAuth client secret key
-    pub fusionauth_client_secret_key: FusionAuthClientSecretKey,
-    /// FusionAuth base url
-    pub fusionauth_base_url: FusionAuthBaseUrl,
-    /// FusionAuth oauth redirect uri
-    pub fusionauth_oauth_redirect_uri: FusionAuthOauthRedirectUri,
+    /// Appwrite project ID
+    pub appwrite_project_id: AppwriteProjectId,
+    /// Appwrite server API key (full access)
+    pub appwrite_api_key: AppwriteApiKey,
+    /// Appwrite base URL
+    pub appwrite_base_url: AppwriteBaseUrl,
+    /// Appwrite OAuth redirect URI
+    pub appwrite_oauth_redirect_uri: AppwriteOauthRedirectUri,
     /// Google client id
     pub google_client_id: GoogleClientId,
     /// Google client secret key

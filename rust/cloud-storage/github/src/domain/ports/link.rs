@@ -108,7 +108,7 @@ pub trait Auth: Send + Sync + 'static {
     /// Links the github account to the auth user
     fn link_user(
         &self,
-        fusionauth_user_id: &uuid::Uuid,
+        appwrite_user_id: &uuid::Uuid,
         idp_id: &str,
         github_user_id: &str,
         username: &str,
@@ -125,7 +125,7 @@ pub trait Auth: Send + Sync + 'static {
     /// Retreives the users github access token
     fn retreive_access_token(
         &self,
-        fusionauth_user_id: &uuid::Uuid,
+        appwrite_user_id: &uuid::Uuid,
         github_idp_id: &str,
     ) -> impl Future<Output = Result<GithubAccessToken, Self::Err>> + Send;
 }
@@ -145,7 +145,7 @@ pub trait GithubLinkService: Send + Sync + 'static {
     fn link_user(
         &self,
         user_id: &MacroUserId<Lowercase<'static>>,
-        fusionauth_user_id: &uuid::Uuid,
+        appwrite_user_id: &uuid::Uuid,
         in_progress_user_link: &uuid::Uuid,
         redirect_uri: &str,
         code: &str,

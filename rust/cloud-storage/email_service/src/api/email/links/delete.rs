@@ -31,7 +31,7 @@ use uuid::Uuid;
             (status = 500, body=ErrorResponse),
     )
 )]
-#[tracing::instrument(skip(ctx, user_context), fields(user_id=user_context.user_id, fusionauth_user_id=user_context.fusion_user_id), err)]
+#[tracing::instrument(skip(ctx, user_context), fields(user_id=user_context.user_id, appwrite_user_id=user_context.appwrite_user_id), err)]
 pub async fn delete_link_handler(
     State(ctx): State<ApiContext>,
     user_context: Extension<UserContext>,

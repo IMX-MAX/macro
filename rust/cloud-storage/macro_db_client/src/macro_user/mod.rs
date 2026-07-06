@@ -2,12 +2,12 @@
 #[tracing::instrument(skip(transaction))]
 pub async fn create_macro_user(
     transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
     username: &str,
     stripe_customer_id: &str,
     email: &str,
 ) -> anyhow::Result<()> {
-    let fusionauth_user_id = macro_uuid::string_to_uuid(fusionauth_user_id)?;
+    let appwrite_user_id = macro_uuid::string_to_uuid(appwrite_user_id)?;
 
     sqlx::query!(
         r#"
@@ -15,7 +15,7 @@ pub async fn create_macro_user(
         VALUES ($1, $2, $3, $4)
         ON CONFLICT ("id") DO NOTHING
         "#,
-        &fusionauth_user_id,
+        &appwrite_user_id,
         username,
         stripe_customer_id,
         email

@@ -13,7 +13,7 @@ struct LinkId {
 }
 
 /// Upserts a link record with the provided Link struct.
-/// If a record with matching fusionauth_user_id, email_address, and provider already exists,
+/// If a record with matching appwrite_user_id, email_address, and provider already exists,
 /// updates the existing record with values from the provided Link.
 /// Returns the ID of the inserted or updated link and a boolean indicating if a new record was created.
 #[tracing::instrument(skip(conn), err)]
@@ -21,14 +21,14 @@ pub async fn upsert_link(
     conn: &mut sqlx::PgConnection,
     service_link: service::link::Link,
 ) -> anyhow::Result<service::link::Link> {
-    if service_link.fusionauth_user_id.is_empty() {
+    if service_link.appwrite_user_id.is_empty() {
         anyhow::bail!("FusionAuth User ID cannot be empty");
     }
 
     let service::link::Link {
         id,
         macro_id,
-        fusionauth_user_id,
+        appwrite_user_id,
         email_address,
         provider,
         is_sync_active,
@@ -44,9 +44,9 @@ pub async fn upsert_link(
     let result = sqlx::query_as!(
         LinkId,
         r#"
-        INSERT INTO email_links (id, macro_id, fusionauth_user_id, email_address, provider, is_sync_active)
+        INSERT INTO email_links (id, macro_id, appwrite_user_id, email_address, provider, is_sync_active)
         VALUES ($1, $2, $3, $4, $5, $6)
-        ON CONFLICT (fusionauth_user_id, email_address, provider)
+        ON CONFLICT (appwrite_user_id, email_address, provider)
         DO UPDATE SET
             is_sync_active = EXCLUDED.is_sync_active,
             needs_reauth = false,
@@ -56,7 +56,7 @@ pub async fn upsert_link(
         "#,
         id,
         macro_id.as_ref(),
-        fusionauth_user_id,
+        appwrite_user_id,
         email_address.0.as_ref(),
         db_provider as _,
         is_sync_active
@@ -67,7 +67,7 @@ pub async fn upsert_link(
     let service_link = service::link::Link {
         id: result.id,
         macro_id,
-        fusionauth_user_id,
+        appwrite_user_id,
         email_address,
         provider,
         is_sync_active,

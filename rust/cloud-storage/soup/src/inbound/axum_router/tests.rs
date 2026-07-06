@@ -144,7 +144,7 @@ impl EmailService for MockEmail {
         Ok(Some(email::domain::models::Link {
             id: Uuid::new_v4(),
             macro_id: MacroUserIdStr::parse_from_str("macro|example@test.com").unwrap(),
-            fusionauth_user_id: String::new(),
+            appwrite_user_id: String::new(),
             email_address: EmailStr::try_from("example@test.com".to_string()).unwrap(),
             provider: UserProvider::Gmail,
             is_sync_active: true,
@@ -400,7 +400,7 @@ fn mock_router() -> Router {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }))
@@ -582,7 +582,7 @@ async fn it_calls_soup_with_missing_link() {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }));
@@ -615,7 +615,7 @@ async fn it_does_not_call_soup_with_db_err() {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }));
@@ -645,7 +645,7 @@ async fn it_loads_email_all_view() {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }));
@@ -686,7 +686,7 @@ async fn it_loads_email_sent_view() {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }));
@@ -727,7 +727,7 @@ async fn it_parses_file_assoc_filters() {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }));
@@ -767,7 +767,7 @@ async fn cursor_with_assoc_works() {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }));
@@ -842,7 +842,7 @@ async fn cursor_with_assoc_works() {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }));
@@ -866,7 +866,7 @@ async fn cursor_with_all_works() {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }));
@@ -941,7 +941,7 @@ async fn cursor_with_all_works() {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }));
@@ -965,7 +965,7 @@ async fn it_parses_channel_filters() {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }));
@@ -1010,7 +1010,7 @@ async fn it_parses_notification_and_task_filters() {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }));
@@ -1123,7 +1123,7 @@ async fn it_can_filter_chat_owners() {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }));
@@ -1162,7 +1162,7 @@ async fn ast_endpoint_expands_file_assoc_pdf() {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }));
@@ -1209,7 +1209,7 @@ async fn ast_endpoint_passes_through_plain_document_literal() {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }));
@@ -1257,7 +1257,7 @@ async fn ast_endpoint_passes_through_foreign_entity_filter() {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }));
@@ -1327,7 +1327,7 @@ async fn ast_endpoint_expands_file_assoc_image_to_or_tree() {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }));
@@ -1465,7 +1465,7 @@ async fn it_can_expand_assoc_ast() {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }));
@@ -1537,7 +1537,7 @@ async fn it_can_expand_assoc_ast() {
     ))
     .layer(Extension(UserContext {
         user_id: "macro|test@example.com".to_string(),
-        fusion_user_id: "1234".to_string(),
+        appwrite_user_id: "1234".to_string(),
         permissions: None,
         organization_id: None,
     }));

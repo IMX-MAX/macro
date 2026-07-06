@@ -13,7 +13,7 @@ clap = { workspace = true }
 comms_db_client = { path = "../comms_db_client" }
 email_db_client = { path = "../email_db_client" }
 entity_access_db_utils = { path = "../entity_access_db_utils" }
-fusionauth = { path = "../fusionauth" }
+appwrite = { path = "../appwrite" }
 futures = { workspace = true }
 macro_aws_config = { path = "../macro_aws_config", features = ["s3"] }
 macro_db_client = { path = "../macro_db_client" }

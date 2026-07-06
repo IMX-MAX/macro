@@ -20,20 +20,20 @@ use crate::api::context::ApiContext;
 use sqs_client::email::LinkManagerMessage;
 
 /// Delete user webhook
-#[tracing::instrument(skip(ctx, req, _internal_access), fields(event_id=req.event.id, email=req.event.user.email,fusionauth_user_id=req.event.user.id))]
+#[tracing::instrument(skip(ctx, req, _internal_access), fields(event_id=req.event.id, email=req.event.user.email,appwrite_user_id=req.event.user.id))]
 pub async fn handler(
     State(ctx): State<ApiContext>,
     _internal_access: ValidInternalKey,
     extract::Json(req): extract::Json<FusionAuthUserWebhook>,
 ) -> Result<Response, Response> {
     tracing::info!("delete user webhook");
-    let fusionauth_user_id = req.event.user.id;
+    let appwrite_user_id = req.event.user.id;
 
-    // if fusionauth_user_id is part of an account_merge_request, return early as we are in
+    // if appwrite_user_id is part of an account_merge_request, return early as we are in
     // the process of merging the accounts
     if macro_db_client::account_merge_request::check_merge_request_for_to_merge_macro_user_id(
         &ctx.db,
-        &fusionauth_user_id,
+        &appwrite_user_id,
     )
     .await
     .map_err(|e| {
@@ -48,7 +48,7 @@ pub async fn handler(
         return Ok(StatusCode::OK.into_response());
     }
 
-    let macro_user = macro_db_client::macro_user::get_macro_user(&ctx.db, &fusionauth_user_id)
+    let macro_user = macro_db_client::macro_user::get_macro_user(&ctx.db, &appwrite_user_id)
         .await
         .map_err(|e| {
             tracing::error!(error=?e, "unable to get macro user");
@@ -56,9 +56,9 @@ pub async fn handler(
         })?;
 
     let user_ids: Vec<String> =
-        macro_db_client::user::get::get_user_profiles_by_fusionauth_user_id(
+        macro_db_client::user::get::get_user_profiles_by_appwrite_user_id(
             &ctx.db,
-            &fusionauth_user_id,
+            &appwrite_user_id,
         )
         .await
         .map_err(|e| {
@@ -68,7 +68,7 @@ pub async fn handler(
 
     // TODO: should probably make this into an event so we can handle service restarts
     // Spawn a single tokio task to perform the user deletion
-    tokio::spawn(delete_user(ctx, macro_user, fusionauth_user_id, user_ids).in_current_span());
+    tokio::spawn(delete_user(ctx, macro_user, appwrite_user_id, user_ids).in_current_span());
 
     Ok(StatusCode::OK.into_response())
 }
@@ -77,7 +77,7 @@ pub async fn handler(
 async fn delete_user(
     ctx: ApiContext,
     macro_user: macro_db_client::macro_user::MacroUser,
-    fusionauth_user_id: String,
+    appwrite_user_id: String,
     user_ids: Vec<String>,
 ) -> anyhow::Result<()> {
     tracing::info!("deleting user");
@@ -85,16 +85,16 @@ async fn delete_user(
     // Enqueue email link deletion via the link manager queue
     tokio::spawn({
         let sqs_client = ctx.sqs_client.clone();
-        let fusionauth_user_id = fusionauth_user_id.clone();
+        let appwrite_user_id = appwrite_user_id.clone();
         async move {
             let message = LinkManagerMessage::DeleteUser {
-                fusionauth_user_id: fusionauth_user_id.clone(),
+                appwrite_user_id: appwrite_user_id.clone(),
             };
             if let Err(e) = sqs_client
                 .enqueue_link_manager_notification(message)
                 .await
             {
-                tracing::error!(error=?e, fusionauth_user_id, "unable to enqueue email link deletion");
+                tracing::error!(error=?e, appwrite_user_id, "unable to enqueue email link deletion");
             }
         }
     }.in_current_span());

@@ -11,7 +11,7 @@ async fn insert_test_link(pool: &Pool<Postgres>, email: &str) -> anyhow::Result<
     let link = Link {
         id: macro_uuid::generate_uuid_v7(),
         macro_id: MacroUserIdStr::try_from(format!("macro|{email}"))?,
-        fusionauth_user_id: "22222222-2222-2222-2222-222222222222".to_string(),
+        appwrite_user_id: "22222222-2222-2222-2222-222222222222".to_string(),
         email_address: EmailStr::try_from(email.to_string())?,
         provider: UserProvider::Gmail,
         is_sync_active: true,

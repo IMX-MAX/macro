@@ -400,7 +400,7 @@ impl ChannelMessagePoster for TestChannelPoster {
 fn user_extension() -> Extension<UserContext> {
     Extension(UserContext {
         user_id: "macro|bot-admin@example.com".to_string(),
-        fusion_user_id: "fusion-user".to_string(),
+        appwrite_user_id: "fusion-user".to_string(),
         permissions: None,
         organization_id: None,
     })

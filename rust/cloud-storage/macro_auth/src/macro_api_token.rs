@@ -2,17 +2,16 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::Context;
 
-/// The expected JWT access token that is provided back from FusionAuth
+/// The expected JWT API token issued by the Macro auth service.
 #[derive(serde::Serialize, serde::Deserialize, Eq, PartialEq, Debug, Clone)]
 pub struct MacroApiToken {
     /// The expiration time of the token
     pub exp: usize,
     /// The issuer of the token
-    /// This is the fuisionauth domain
     pub iss: String,
-    /// The root fusionauth id of the user. This is provided from the macro-access-token
+    /// The Appwrite user ID of the user. This is provided from the macro-access-token
     /// root_macro_id which is put into the UserContext
-    pub fusion_user_id: String,
+    pub appwrite_user_id: String,
     /// The macro user id of the user
     pub macro_user_id: String,
     /// The organization id for the user if they belong to one
@@ -20,8 +19,8 @@ pub struct MacroApiToken {
 }
 
 pub struct EncodeMacroApiTokenArgs {
-    /// The fusionauth id
-    pub fusionauth_id: String,
+    /// The Appwrite user ID
+    pub appwrite_user_id: String,
     /// The macro user id
     pub macro_user_id: String,
     /// The organization id
@@ -44,7 +43,7 @@ pub fn encode_macro_api_token(args: EncodeMacroApiTokenArgs) -> anyhow::Result<S
     let claims = MacroApiToken {
         exp: now + args.expiry_seconds,
         iss: args.issuer.clone(),
-        fusion_user_id: args.fusionauth_id.clone(),
+        appwrite_user_id: args.appwrite_user_id.clone(),
         macro_user_id: args.macro_user_id.clone(),
         macro_organization_id: args.organization_id,
     };

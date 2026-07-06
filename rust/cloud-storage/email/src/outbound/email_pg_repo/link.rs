@@ -8,7 +8,7 @@ use super::db_types::{DbLink, DbUserProvider};
 #[tracing::instrument(err, skip(pool))]
 pub(super) async fn link_by_fusionauth_and_macro_id(
     pool: &PgPool,
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
     macro_id: MacroUserIdStr<'_>,
     provider: UserProvider,
 ) -> Result<Option<Link>, sqlx::Error> {
@@ -19,13 +19,13 @@ pub(super) async fn link_by_fusionauth_and_macro_id(
     let db_link = sqlx::query_as!(
         DbLink,
         r#"
-        SELECT id, macro_id, fusionauth_user_id, email_address, provider as "provider: _",
+        SELECT id, macro_id, appwrite_user_id, email_address, provider as "provider: _",
                is_sync_active, is_primary, created_at, updated_at
         FROM email_links
-        WHERE fusionauth_user_id = $1 AND macro_id = $2 AND provider = $3
+        WHERE appwrite_user_id = $1 AND macro_id = $2 AND provider = $3
         LIMIT 1
         "#,
-        fusionauth_user_id,
+        appwrite_user_id,
         macro_id.as_ref(),
         provider as _
     )
@@ -41,7 +41,7 @@ pub(super) async fn link_by_fusionauth_and_macro_id(
 #[tracing::instrument(err, skip(pool))]
 pub(super) async fn link_by_fusionauth_email_provider(
     pool: &PgPool,
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
     email_address: &str,
     provider: UserProvider,
 ) -> Result<Option<Link>, sqlx::Error> {
@@ -52,13 +52,13 @@ pub(super) async fn link_by_fusionauth_email_provider(
     let db_link = sqlx::query_as!(
         DbLink,
         r#"
-        SELECT id, macro_id, fusionauth_user_id, email_address, provider as "provider: _",
+        SELECT id, macro_id, appwrite_user_id, email_address, provider as "provider: _",
                is_sync_active, is_primary, created_at, updated_at
         FROM email_links
-        WHERE fusionauth_user_id = $1 AND email_address = $2 AND provider = $3
+        WHERE appwrite_user_id = $1 AND email_address = $2 AND provider = $3
         LIMIT 1
         "#,
-        fusionauth_user_id,
+        appwrite_user_id,
         email_address,
         provider as _
     )
@@ -80,7 +80,7 @@ pub(super) async fn owned_link_for_thread(
     let db_link: Option<DbLink> = sqlx::query_as!(
         DbLink,
         r#"
-        SELECT l.id, l.macro_id, l.fusionauth_user_id, l.email_address, l.provider as "provider: _",
+        SELECT l.id, l.macro_id, l.appwrite_user_id, l.email_address, l.provider as "provider: _",
                l.is_sync_active, l.is_primary, l.created_at, l.updated_at
         FROM email_threads t
         JOIN email_links l ON l.id = t.link_id
@@ -113,7 +113,7 @@ pub(super) async fn link_by_macro_id(
     let db_link: Option<DbLink> = sqlx::query_as!(
         DbLink,
         r#"
-        SELECT id, macro_id, fusionauth_user_id, email_address, provider as "provider: _",
+        SELECT id, macro_id, appwrite_user_id, email_address, provider as "provider: _",
                is_sync_active, is_primary, created_at, updated_at
         FROM email_links
         WHERE macro_id = $1
@@ -139,7 +139,7 @@ pub(super) async fn inboxes_for_macro_id(
         DbLink,
         r#"
         SELECT id as "id!", macro_id as "macro_id!",
-               fusionauth_user_id as "fusionauth_user_id!",
+               appwrite_user_id as "appwrite_user_id!",
                email_address as "email_address!",
                provider as "provider!: _",
                is_sync_active as "is_sync_active!",
@@ -147,12 +147,12 @@ pub(super) async fn inboxes_for_macro_id(
                created_at as "created_at!",
                updated_at as "updated_at!"
         FROM (
-            SELECT el.id, el.macro_id, el.fusionauth_user_id, el.email_address,
+            SELECT el.id, el.macro_id, el.appwrite_user_id, el.email_address,
                    el.provider, el.is_sync_active, el.is_primary, el.created_at, el.updated_at
             FROM email_links el
             WHERE el.macro_id = $1
             UNION
-            SELECT el.id, el.macro_id, el.fusionauth_user_id, el.email_address,
+            SELECT el.id, el.macro_id, el.appwrite_user_id, el.email_address,
                    el.provider, el.is_sync_active, el.is_primary, el.created_at, el.updated_at
             FROM email_links el
             JOIN macro_user_links mul ON el.id = mul.link_id

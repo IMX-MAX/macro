@@ -1011,7 +1011,7 @@ async fn test_get_branch_name_context_prefers_github_and_team_task(pool: Pool<Po
 
     sqlx::query!(
         r#"
-        INSERT INTO github_links (id, macro_id, fusionauth_user_id, github_username, github_user_id)
+        INSERT INTO github_links (id, macro_id, appwrite_user_id, github_username, github_user_id)
         VALUES ($1, 'macro|user@user.com', $2, 'octocat', '12345')
         "#,
         uuid::uuid!("b0000000-0000-0000-0000-000000000001"),

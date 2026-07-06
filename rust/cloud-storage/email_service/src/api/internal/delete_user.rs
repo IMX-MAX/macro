@@ -9,13 +9,13 @@ use models_email::email::service::pubsub::LinkManagerMessage;
 #[tracing::instrument(skip(ctx))]
 pub async fn handler(
     State(ctx): State<ApiContext>,
-    Path(fusionauth_user_id): Path<String>,
+    Path(appwrite_user_id): Path<String>,
 ) -> Result<Response, Response> {
-    tracing::info!(user_id = fusionauth_user_id, "Delete user called");
+    tracing::info!(user_id = appwrite_user_id, "Delete user called");
 
-    let links = email_db_client::links::get::fetch_links_by_fusionauth_user_id(
+    let links = email_db_client::links::get::fetch_links_by_appwrite_user_id(
         &ctx.db,
-        &fusionauth_user_id,
+        &appwrite_user_id,
     )
     .await
     .map_err(|e| {

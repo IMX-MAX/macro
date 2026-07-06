@@ -3,17 +3,14 @@
 //! Routing turns a `provider/model` api id into a runnable agent and owns the
 //! provider fan-out so the rest of the crate stays provider-agnostic:
 //!
-//! - [`RoutedModel`] — the routed id bound to its provider client. One arm per
-//!   wire protocol: Anthropic-native, OpenAI Responses, and OpenAI-compatible
-//!   Chat Completions. Compatible providers live in a data registry keyed by
-//!   name, so adding one is [`with_openai_provider`](ModelRouter::with_openai_provider).
-//! - [`ProviderAgent`] — a built rig agent, with the same arms. Its
-//!   [`run_stream`](ProviderAgent::run_stream) matches internally, so callers
-//!   (e.g. `agent_loop`) hold one type and never fan out.
+//! - [`RoutedModel`] — the routed id bound to its provider client. Uses
+//!   OpenAI-compatible Chat Completions API for all providers (Mistral, etc.).
+//! - [`ProviderAgent`] — a built rig agent. Its [`run_stream`](ProviderAgent::run_stream)
+//!   matches internally, so callers hold one type and never fan out.
 //!
-//! Ids are addressed as `provider/model` (e.g. `anthropic/claude-opus-4-8`,
-//! `groq/llama-3.3-70b`); routing picks the provider from the segment, never by
-//! sniffing the id. Unroutable ids fall back to the default model.
+//! Ids are addressed as `provider/model` (e.g. `mistral/mistral-large-latest`);
+//! routing picks the provider from the segment, never by sniffing the id.
+//! Unroutable ids fall back to the default model.
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -26,13 +23,12 @@ use macro_env_var::env_var;
 use rig_core::agent::{Agent, AgentBuilder, MultiTurnStreamItem};
 use rig_core::completion::{CompletionModel, GetTokenUsage};
 use rig_core::message::Message;
-use rig_core::providers::{anthropic, openai};
+use rig_core::providers::openai;
 use rig_core::streaming::{StreamedAssistantContent, StreamingPrompt};
 use rig_core::tool::server::ToolServerHandle;
 
 use super::PredefinedModel;
-use super::anthropic::AnthropicModel;
-use super::openai::{OpenAiChatCompletionsModel, OpenAiResponsesModel};
+use super::openai::OpenAiChatCompletionsModel;
 use super::types::Model;
 use crate::error::AgentError;
 use crate::hook::{RegisterFn, StreamBridge, ToolRouter};
@@ -40,30 +36,19 @@ use crate::stream::{ChatCompletionStream, StreamPart};
 
 env_var! {
     struct ApiKeys {
-        AnthropicApiKey,
-        OpenaiApiKey,
-        CerebrasApiKey
+        MistralApiKey
     }
 }
 
-/// Provider segment for native Anthropic.
-const ANTHROPIC_PROVIDER: &str = "anthropic";
-/// Provider segment the built-in OpenAI client is registered under.
-const OPENAI_PROVIDER: &str = "openai";
-/// Provider segment Cerebras is registered under (OpenAI-compatible Chat
-/// Completions).
-const CEREBRAS_PROVIDER: &str = "cerebras";
-/// Cerebras inference endpoint (OpenAI-compatible Chat Completions API).
-const CEREBRAS_BASE_URL: &str = "https://api.cerebras.ai/v1";
+/// Provider segment for Mistral.
+const MISTRAL_PROVIDER: &str = "mistral";
+/// Mistral inference endpoint (OpenAI-compatible Chat Completions API).
+const MISTRAL_BASE_URL: &str = "https://api.mistral.ai/v1";
 
 /// A routed model id bound to the provider client that serves it.
 pub(crate) enum RoutedModel<'a> {
-    /// A model on Anthropic's native API.
-    Anthropic(AnthropicModel<'a>),
-    /// A model on the OpenAI-compatible Chat Completions API.
+    /// A model on an OpenAI-compatible Chat Completions API.
     OpenAiChatCompletions(OpenAiChatCompletionsModel<'a>),
-    /// A model on OpenAI's Responses API.
-    OpenAiResponses(OpenAiResponsesModel<'a>),
 }
 
 impl<'a> RoutedModel<'a> {
@@ -77,31 +62,9 @@ impl<'a> RoutedModel<'a> {
         max_tokens: u64,
     ) -> ProviderAgent {
         match self {
-            RoutedModel::Anthropic(m) => {
-                let thinking = m.thinking_params();
-                ProviderAgent::Anthropic(build_agent(
-                    m.completion(),
-                    thinking,
-                    handle,
-                    system_prompt,
-                    max_turns,
-                    max_tokens,
-                ))
-            }
             RoutedModel::OpenAiChatCompletions(m) => {
                 let thinking = m.thinking_params();
                 ProviderAgent::OpenAiChatCompletions(build_agent(
-                    m.completion(),
-                    thinking,
-                    handle,
-                    system_prompt,
-                    max_turns,
-                    max_tokens,
-                ))
-            }
-            RoutedModel::OpenAiResponses(m) => {
-                let thinking = m.thinking_params();
-                ProviderAgent::OpenAiResponses(build_agent(
                     m.completion(),
                     thinking,
                     handle,
@@ -116,17 +79,11 @@ impl<'a> RoutedModel<'a> {
 
 /// A built rig agent bound to the provider serving the session's model.
 ///
-/// The two arms are different concrete `Agent<M>` types; [`run_stream`] hides
-/// that behind one concrete [`ChatCompletionStream`], so callers never match.
-///
-/// [`run_stream`]: ProviderAgent::run_stream
+/// All providers use the OpenAI-compatible Chat Completions API, so there's
+/// a single concrete type.
 pub(crate) enum ProviderAgent {
-    /// An agent over Anthropic's native completion model.
-    Anthropic(Agent<anthropic::completion::CompletionModel>),
     /// An agent over the OpenAI Chat Completions model.
     OpenAiChatCompletions(Agent<openai::completion::CompletionModel>),
-    /// An agent over the OpenAI Responses model.
-    OpenAiResponses(Agent<openai::responses_api::ResponsesCompletionModel>),
     /// A test-only agent over an arbitrary completion model (e.g. a scripted
     /// fake), type-erased so the enum itself stays non-generic.
     #[cfg(test)]
@@ -135,7 +92,7 @@ pub(crate) enum ProviderAgent {
 
 impl ProviderAgent {
     /// Run the agentic loop and adapt rig's stream into the provider-agnostic
-    /// [`StreamPart`] stream consumed by DCS. The provider fan-out is internal.
+    /// [`StreamPart`] stream consumed by DCS.
     #[allow(clippy::too_many_arguments)]
     pub(crate) async fn run_stream(
         &self,
@@ -151,39 +108,7 @@ impl ProviderAgent {
         request_context: RequestContext,
     ) -> ChatCompletionStream<'static> {
         match self {
-            ProviderAgent::Anthropic(agent) => {
-                drive_stream(
-                    agent,
-                    prompt,
-                    history,
-                    max_turns,
-                    routing,
-                    loaded_buffer,
-                    register_loaded,
-                    recorder,
-                    usage_ctx,
-                    model,
-                    request_context.clone(),
-                )
-                .await
-            }
             ProviderAgent::OpenAiChatCompletions(agent) => {
-                drive_stream(
-                    agent,
-                    prompt,
-                    history,
-                    max_turns,
-                    routing,
-                    loaded_buffer,
-                    register_loaded,
-                    recorder,
-                    usage_ctx,
-                    model,
-                    request_context.clone(),
-                )
-                .await
-            }
-            ProviderAgent::OpenAiResponses(agent) => {
                 drive_stream(
                     agent,
                     prompt,
@@ -222,57 +147,37 @@ impl ProviderAgent {
 
 /// Routes model api-id strings to the provider client that serves them.
 ///
-/// Holds native Anthropic and OpenAI Responses clients plus a registry of
-/// OpenAI-compatible Chat Completions clients keyed by provider name. The
-/// built-in [`OPENAI_PROVIDER`] always uses Responses; register compatible
-/// providers with [`with_openai_provider`](Self::with_openai_provider).
+/// Holds a registry of OpenAI-compatible Chat Completions clients keyed by
+/// provider name. The built-in [`MISTRAL_PROVIDER`] always uses Mistral's
+/// endpoint; register additional compatible providers with
+/// [`with_openai_provider`](Self::with_openai_provider).
 #[derive(Clone)]
 pub struct ModelRouter {
-    anthropic: Arc<anthropic::Client>,
-    openai: Arc<openai::Client>,
     openai_compatible: HashMap<String, Arc<openai::CompletionsClient>>,
 }
 
 impl ModelRouter {
-    /// Build a router over native Anthropic and OpenAI Responses clients, with
-    /// no OpenAI-compatible Chat Completions providers registered yet.
-    pub fn new(anthropic: anthropic::Client, openai: openai::Client) -> Self {
+    /// Build a router with no providers registered yet.
+    pub fn new() -> Self {
         Self {
-            anthropic: Arc::new(anthropic),
-            openai: Arc::new(openai),
             openai_compatible: HashMap::new(),
         }
     }
 
-    /// Build a router with the built-in providers from the environment.
+    /// Build a router with Mistral from the environment.
     ///
-    /// Requires `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, and `CEREBRAS_API_KEY`.
-    /// Chain [`with_openai_provider`](Self::with_openai_provider) to add more.
+    /// Requires `MISTRAL_API_KEY`. Chain
+    /// [`with_openai_provider`](Self::with_openai_provider) to add more.
     pub fn try_from_env() -> Result<Self, AgentError> {
         let env = ApiKeys::new()?;
-        let anthropic = anthropic::Client::builder()
-            .api_key(env.anthropic_api_key.to_string())
-            .build()?;
-        // Default base URL is api.openai.com; OpenAI's GPT models use
-        // Responses API so reasoning models get max_output_tokens.
-        let openai = openai::Client::builder()
-            .api_key(env.openai_api_key.to_string())
-            .build()?;
-        // Cerebras speaks the OpenAI Chat Completions API, so it rides the
-        // compatible-provider registry: `cerebras/<model>` ids route to it.
-        Self::new(anthropic, openai).with_openai_provider(
-            CEREBRAS_PROVIDER,
-            CEREBRAS_BASE_URL,
-            &env.cerebras_api_key,
+        Self::new().with_openai_provider(
+            MISTRAL_PROVIDER,
+            MISTRAL_BASE_URL,
+            &env.mistral_api_key,
         )
     }
 
     /// The process-wide full router, built from the environment on first use.
-    ///
-    /// This is the only router the crate uses — every entry point routes through
-    /// the same fully-populated instance, so a model id resolves identically
-    /// everywhere. Register additional OpenAI-compatible providers here as they
-    /// are added.
     pub(crate) fn shared() -> Result<&'static ModelRouter, AgentError> {
         static ROUTER: OnceLock<ModelRouter> = OnceLock::new();
         if let Some(router) = ROUTER.get() {
@@ -296,12 +201,6 @@ impl ModelRouter {
 
     /// Register an OpenAI-compatible Chat Completions provider from a base URL
     /// and key.
-    ///
-    /// This is the whole cost of adding a provider — models served by it are
-    /// then reachable as `provider/<model-id>`. The extension point for the
-    /// open provider set (Cerebras is wired this way in [`try_from_env`]).
-    ///
-    /// [`try_from_env`]: Self::try_from_env
     pub fn with_openai_provider(
         self,
         provider: impl Into<String>,
@@ -330,24 +229,9 @@ impl ModelRouter {
     }
 
     /// Route a `provider/model` id to the provider that serves it.
-    ///
-    /// Returns [`AgentError::UnknownModel`] if no provider claims it (and
-    /// [`AgentError::MalformedModel`] if the id has no `provider/` segment).
     pub(crate) fn route<'a>(&self, model: &'a str) -> Result<RoutedModel<'a>, AgentError> {
         let parsed = Model::try_from(model)?;
 
-        if parsed.provider() == ANTHROPIC_PROVIDER {
-            return Ok(RoutedModel::Anthropic(AnthropicModel::new(
-                parsed,
-                self.anthropic.clone(),
-            )));
-        }
-        if parsed.provider() == OPENAI_PROVIDER {
-            return Ok(RoutedModel::OpenAiResponses(OpenAiResponsesModel::new(
-                parsed,
-                self.openai.clone(),
-            )));
-        }
         if let Some(client) = self.openai_compatible.get(parsed.provider()) {
             let client = Arc::clone(client);
             return Ok(RoutedModel::OpenAiChatCompletions(
@@ -362,13 +246,20 @@ impl ModelRouter {
         self.route(model).unwrap_or_else(|_| self.default_model())
     }
 
-    /// The default model: native Anthropic serving [`AgentModel::default`].
+    /// The default model: Mistral serving [`PredefinedModel::default`].
     fn default_model(&self) -> RoutedModel<'static> {
         let model = Model {
-            provider: Cow::Borrowed(ANTHROPIC_PROVIDER),
+            provider: Cow::Borrowed(MISTRAL_PROVIDER),
             name: Cow::Owned(PredefinedModel::default().to_string()),
         };
-        RoutedModel::Anthropic(AnthropicModel::new(model, self.anthropic.clone()))
+        let client = self
+            .openai_compatible
+            .get(MISTRAL_PROVIDER)
+            .cloned()
+            .unwrap_or_else(|| {
+                panic!("Mistral provider not registered — call try_from_env() first")
+            });
+        RoutedModel::OpenAiChatCompletions(OpenAiChatCompletionsModel::new(model, client))
     }
 }
 
@@ -418,9 +309,6 @@ where
         register_loaded,
         request_context.cancel.clone(),
     );
-    // Driver-side sender for parts derived from rig stream items (thinking,
-    // usage, errors). The lifecycle hooks (text, tool call, tool response) send
-    // through their own clone inside `bridge`; both feed the same FIFO channel.
     let driver_tx = bridge.sender();
 
     let mut rig_stream = agent
@@ -430,15 +318,6 @@ where
         .with_hook(bridge)
         .await;
 
-    // Drive the rig stream on its own task. The hook emits a tool call the
-    // moment the model finishes it — *before* the (often slow) tool executes —
-    // but rig runs that execution inside a single `rig_stream.next()` poll, so
-    // draining the channel only between polls would hold the pending tool call
-    // hidden until its response landed. Polling the rig stream here, off the
-    // consumer's path, lets every hook-emitted part flow through `rx` and out
-    // to the client as soon as it is produced — so a tool call renders in its
-    // pending state immediately and its response renders when execution
-    // finishes.
     let driver = tokio::spawn(async move {
         let mut thinking_buf = String::new();
 
@@ -457,7 +336,6 @@ where
                     match other {
                         Ok(MultiTurnStreamItem::FinalResponse(final_resp)) => {
                             let usage = final_resp.usage();
-                            // Best-effort cost logging; never fails the stream.
                             recorder.record(usage_ctx.clone().into_event(
                                 model.clone(),
                                 usage.input_tokens,
@@ -479,13 +357,8 @@ where
         if !thinking_buf.is_empty() {
             let _ = driver_tx.send(Ok(StreamPart::Thinking(std::mem::take(&mut thinking_buf))));
         }
-        // Dropping `rig_stream` (and with it the hook's sender) plus `driver_tx`
-        // here closes the channel, ending the consumer stream below.
     });
 
-    // Abort the driver when the consumer drops the returned stream (e.g. on
-    // cancellation), which drops `rig_stream` and cancels any in-flight tool —
-    // matching the prior behaviour where the rig stream lived inline.
     struct AbortOnDrop(tokio::task::JoinHandle<()>);
     impl Drop for AbortOnDrop {
         fn drop(&mut self) {
@@ -506,7 +379,6 @@ where
 
 /// Test-only type erasure so [`ProviderAgent`] can hold an arbitrary
 /// [`Agent<M>`] (e.g. a scripted fake model) without the enum becoming generic.
-/// Mirrors the production arms: it just drives [`drive_stream`].
 #[cfg(test)]
 pub(crate) trait DynStreamAgent: Send + Sync {
     #[allow(clippy::too_many_arguments)]

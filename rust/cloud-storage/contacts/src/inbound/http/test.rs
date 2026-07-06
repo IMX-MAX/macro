@@ -105,7 +105,7 @@ fn test_user_context(user_id: &str) -> UserContext {
         user_id: user_id.to_string(),
         permissions: None,
         organization_id: None,
-        fusion_user_id: "".to_string(),
+        appwrite_user_id: "".to_string(),
     }
 }
 

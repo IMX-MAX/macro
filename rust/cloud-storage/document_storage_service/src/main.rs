@@ -54,7 +54,7 @@ use email::{
     domain::{ports::ReadonlyEmailPreviewAdapter, service::EmailServiceImpl},
     outbound::EmailPgRepo,
 };
-use embedding::embedding_provider::openai::TextEmbedding3Small;
+use embedding::embedding_provider::mistral::MistralEmbed;
 use foreign_entity::{
     domain::service::ForeignEntityServiceImpl, inbound::axum_router::ForeignEntityRouterState,
     outbound::pg_foreign_entity_repo::PgForeignEntityRepo,
@@ -586,14 +586,13 @@ async fn main() -> anyhow::Result<()> {
 
     let sqs_client = Arc::new(sqs_client);
     let conn_gateway_client = Arc::new(conn_gateway_client);
-    // The OpenAI key is injected as the required `OPENAI_API_KEY` env var
-    // (resolved from the `openai-key` secret at deploy time by the infra stack),
-    // the same way `document_cognition_service` consumes it. Fail fast if it's
-    // empty so the service never starts with a broken task-dedup embedder.
-    let openai_api_key = config.openai_api_key.as_ref().to_owned();
+    // The Mistral key is injected as the required `MISTRAL_API_KEY` env var
+    // (resolved from the `mistral-key` secret at deploy time by the infra stack).
+    // Fail fast if it's empty so the service never starts with a broken task-dedup embedder.
+    let mistral_api_key = config.mistral_api_key.as_ref().to_owned();
     anyhow::ensure!(
-        !openai_api_key.trim().is_empty(),
-        "OpenAI API key is required for task dedup embeddings",
+        !mistral_api_key.trim().is_empty(),
+        "Mistral API key is required for task dedup embeddings",
     );
     let cohere_api_key = config.cohere_api_key.as_ref().to_owned();
     anyhow::ensure!(
@@ -601,7 +600,7 @@ async fn main() -> anyhow::Result<()> {
         "Cohere API key is required for task dedup reranking",
     );
     let task_dedup_service = Arc::new(TaskDedupService::new(
-        TextEmbedding3Small::new(openai_api_key),
+        MistralEmbed::new(mistral_api_key),
         PgTaskVectorDb::new(db.clone()),
         CohereReranker::new(cohere_api_key),
         Arc::new(AgentDuplicateJudge::new(ai_usage::pg_recorder(db.clone()))),

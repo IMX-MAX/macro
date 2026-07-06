@@ -35,7 +35,7 @@ async fn insert_link(pool: &Pool<Postgres>, macro_id: &str, email: &str) -> anyh
     let link_id = macro_uuid::generate_uuid_v7();
     sqlx::query!(
         r#"
-        INSERT INTO email_links (id, macro_id, fusionauth_user_id, email_address, provider)
+        INSERT INTO email_links (id, macro_id, appwrite_user_id, email_address, provider)
         VALUES ($1, $2, $2, $3, 'GMAIL')
         "#,
         link_id,

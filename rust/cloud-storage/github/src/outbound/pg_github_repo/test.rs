@@ -22,7 +22,7 @@ async fn test_get_github_link_by_user_id(pool: Pool<Postgres>) {
     assert_eq!(link.github_username, "testuser");
     assert_eq!(link.github_user_id, "12345");
     assert_eq!(
-        link.fusionauth_user_id.to_string(),
+        link.appwrite_user_id.to_string(),
         "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
     );
 }
@@ -112,7 +112,7 @@ async fn test_insert_github_link(pool: Pool<Postgres>) {
         macro_id: MacroUserIdStr::parse_from_str("macro|new@user.com")
             .unwrap()
             .into_owned(),
-        fusionauth_user_id: uuid::Uuid::parse_str("ffffffff-ffff-ffff-ffff-ffffffffffff").unwrap(),
+        appwrite_user_id: uuid::Uuid::parse_str("ffffffff-ffff-ffff-ffff-ffffffffffff").unwrap(),
         github_username: "newuser".to_string(),
         github_user_id: "67890".to_string(),
         created_at: now,
@@ -141,7 +141,7 @@ async fn test_insert_github_link_duplicate_github_user_id(pool: Pool<Postgres>) 
         macro_id: MacroUserIdStr::parse_from_str("macro|other@user.com")
             .unwrap()
             .into_owned(),
-        fusionauth_user_id: uuid::Uuid::new_v4(),
+        appwrite_user_id: uuid::Uuid::new_v4(),
         github_username: "otheruser".to_string(),
         github_user_id: "12345".to_string(), // same as fixture
         created_at: now,

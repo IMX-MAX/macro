@@ -74,7 +74,7 @@ pub trait EmailRepo: Send + Sync + 'static {
 
     fn link_by_fusionauth_and_macro_id(
         &self,
-        fusionauth_user_id: &str,
+        appwrite_user_id: &str,
         macro_id: MacroUserIdStr<'_>,
         provider: UserProvider,
     ) -> impl Future<Output = Result<Option<Link>, Self::Err>> + Send;

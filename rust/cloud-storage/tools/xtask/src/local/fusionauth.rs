@@ -24,7 +24,7 @@ use super::{gen_compose, kickstart, stage::Stage};
 /// checkout / CI / devcontainer wouldn't have it, breaking the build. Kept
 /// comment-free so it survives FusionAuth flattening the body to one line.
 const POPULATE_JWT_LAMBDA: &str = "function populate(jwt, user, _registration) {
-  jwt.fusion_user_id = user.id;
+  jwt.appwrite_user_id = user.id;
   jwt.email = user.email;
   jwt.macro_user_id = 'macro|' + user.email;
 }";

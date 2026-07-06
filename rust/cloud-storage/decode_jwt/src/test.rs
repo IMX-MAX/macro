@@ -27,25 +27,22 @@ fn test_args() -> JwtValidationArgs {
 }
 
 fn create_access_token(
-    audience: &str,
     issuer: &str,
     email: &str,
     secret: &str,
     exp: usize,
 ) -> String {
     let claims = serde_json::json!({
-        "aud": audience,
         "exp": exp,
         "iss": issuer,
-        "tid": "tenant_id",
         "email": email,
-        "fusion_user_id": "fusion_testing",
+        "appwrite_user_id": "appwrite_testing",
         "macro_user_id": format!("macro|{email}"),
         "macro_organization_id": 1,
     });
 
     let mut header = jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256);
-    header.kid = Some("fromFusionauth".to_string());
+    header.kid = Some("fromAppwrite".to_string());
     jsonwebtoken::encode(
         &header,
         &claims,
@@ -61,7 +58,6 @@ fn valid_token() -> String {
         .as_secs() as usize
         + 3600;
     create_access_token(
-        TEST_AUDIENCE,
         TEST_ISSUER,
         "user@test.com",
         TEST_SECRET,
@@ -71,7 +67,6 @@ fn valid_token() -> String {
 
 fn expired_token() -> String {
     create_access_token(
-        TEST_AUDIENCE,
         TEST_ISSUER,
         "user@test.com",
         TEST_SECRET,
@@ -180,7 +175,7 @@ fn valid_token_in_header_returns_decoded_jwt() {
     assert_eq!(jwt.user_context.user_id, "macro|user@test.com");
     assert_eq!(jwt.user_context.organization_id, Some(1));
     assert!(jwt.jwt_context.is_some());
-    assert_eq!(jwt.jwt_context.unwrap().audience, TEST_AUDIENCE);
+    assert_eq!(jwt.jwt_context.unwrap().iss, TEST_ISSUER);
     assert_eq!(jwt.macro_user_id.as_ref(), "macro|user@test.com");
 }
 
@@ -219,29 +214,9 @@ fn wrong_secret_returns_invalid() {
         .as_secs() as usize
         + 3600;
     let token = create_access_token(
-        TEST_AUDIENCE,
         TEST_ISSUER,
         "user@test.com",
         "wrong_key",
-        exp,
-    );
-    let result = DecodedJwt::new(extractor_from_token(&token), no_params(), &args);
-    assert!(matches!(result, Err(DecodeJwtError::Invalid(_))));
-}
-
-#[test]
-fn wrong_audience_returns_invalid() {
-    let args = test_args();
-    let exp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_secs() as usize
-        + 3600;
-    let token = create_access_token(
-        "wrong_audience",
-        TEST_ISSUER,
-        "user@test.com",
-        TEST_SECRET,
         exp,
     );
     let result = DecodedJwt::new(extractor_from_token(&token), no_params(), &args);
@@ -257,7 +232,6 @@ fn wrong_issuer_returns_invalid() {
         .as_secs() as usize
         + 3600;
     let token = create_access_token(
-        TEST_AUDIENCE,
         "wrong.issuer.com",
         "user@test.com",
         TEST_SECRET,
@@ -277,17 +251,15 @@ fn invalid_macro_user_id_in_token_returns_invalid_user_id() {
 
     // Build a token whose macro_user_id lacks the required "macro|" prefix
     let claims = serde_json::json!({
-        "aud": TEST_AUDIENCE,
         "exp": exp,
         "iss": TEST_ISSUER,
-        "tid": "tenant_id",
         "email": "user@test.com",
-        "fusion_user_id": "fusion_testing",
+        "appwrite_user_id": "appwrite_testing",
         "macro_user_id": "no_pipe_prefix",
     });
 
     let mut header = jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256);
-    header.kid = Some("fromFusionauth".to_string());
+    header.kid = Some("fromAppwrite".to_string());
     let token = jsonwebtoken::encode(
         &header,
         &claims,

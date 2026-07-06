@@ -74,7 +74,7 @@ pub async fn handler(
     // Attach user permissions to the UserContext
     req.extensions_mut().insert(UserContext {
         user_id: user_context.user_id.clone(),
-        fusion_user_id: user_context.fusion_user_id.clone(),
+        appwrite_user_id: user_context.appwrite_user_id.clone(),
         permissions: Some(permissions),
         organization_id: user_context.organization_id,
     });

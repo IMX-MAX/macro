@@ -3,6 +3,7 @@ resolver = "2"
 
 members = [
   "agent",
+  "appwrite",
   "ai_projections",
   "ai_projections_refresh_handler",
   "ai_usage",

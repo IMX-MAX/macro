@@ -336,7 +336,7 @@ async fn test_get_macro_ids_by_github_logins_matches_case_insensitively(pool: Po
     // A second link sharing the 'testuser' login (github_username is not unique).
     sqlx::query!(
         r#"
-        INSERT INTO github_links (id, macro_id, fusionauth_user_id, github_username, github_user_id)
+        INSERT INTO github_links (id, macro_id, appwrite_user_id, github_username, github_user_id)
         VALUES ('11111111-2222-3333-4444-555555555555'::uuid, 'macro|user2@user.com', 'cccccccc-cccc-cccc-cccc-cccccccccccc'::uuid, 'TestUser', '54321')
         "#
     )

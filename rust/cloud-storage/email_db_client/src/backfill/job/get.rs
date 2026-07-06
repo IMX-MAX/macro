@@ -14,7 +14,7 @@ pub async fn get_backfill_job(
         SELECT
             id,
             link_id,
-            fusionauth_user_id,
+            appwrite_user_id,
             threads_requested_limit,
             total_threads,
             threads_retrieved_count,
@@ -44,7 +44,7 @@ pub async fn get_backfill_job_with_link_id(
         SELECT
             id,
             link_id,
-            fusionauth_user_id,
+            appwrite_user_id,
             threads_requested_limit,
             total_threads,
             threads_retrieved_count,
@@ -75,7 +75,7 @@ pub async fn get_active_backfill_job(
         SELECT
             id,
             link_id,
-            fusionauth_user_id,
+            appwrite_user_id,
             threads_requested_limit,
             total_threads,
             threads_retrieved_count,
@@ -106,7 +106,7 @@ pub async fn get_latest_backfill_job_by_link_id(
         SELECT
             id,
             link_id,
-            fusionauth_user_id,
+            appwrite_user_id,
             threads_requested_limit,
             total_threads,
             threads_retrieved_count,
@@ -128,9 +128,9 @@ pub async fn get_latest_backfill_job_by_link_id(
 
 /// Retrieves all backfill jobs created in the last 24 hours for a given macro ID
 #[tracing::instrument(skip(pool), err)]
-pub async fn get_recent_jobs_by_fusionauth_user_id(
+pub async fn get_recent_jobs_by_appwrite_user_id(
     pool: &PgPool,
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
 ) -> anyhow::Result<Vec<service::backfill::BackfillJob>> {
     // Jobs created in the last 24h for this user, excluding terminal (Cancelled/Failed)
     // statuses, used for the connect rate limit.
@@ -140,7 +140,7 @@ pub async fn get_recent_jobs_by_fusionauth_user_id(
         SELECT
             id,
             link_id,
-            fusionauth_user_id,
+            appwrite_user_id,
             threads_requested_limit,
             total_threads,
             threads_retrieved_count,
@@ -148,12 +148,12 @@ pub async fn get_recent_jobs_by_fusionauth_user_id(
             created_at,
             updated_at
         FROM email_backfill_jobs
-        WHERE fusionauth_user_id = $1
+        WHERE appwrite_user_id = $1
         AND created_at > NOW() - INTERVAL '24 hours'
         AND status NOT IN ('Cancelled', 'Failed')
         ORDER BY created_at DESC
         "#,
-        fusionauth_user_id
+        appwrite_user_id
     )
     .fetch_all(pool)
     .await?;
@@ -170,9 +170,9 @@ pub async fn get_recent_jobs_by_fusionauth_user_id(
 /// resyncs can't grow the response unbounded — the settings UI only needs the
 /// current per-link state, which the newest jobs cover.
 #[tracing::instrument(skip(pool), err)]
-pub async fn get_all_jobs_by_fusionauth_user_id(
+pub async fn get_all_jobs_by_appwrite_user_id(
     pool: &PgPool,
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
 ) -> anyhow::Result<Vec<service::backfill::BackfillJob>> {
     let records = sqlx::query_as!(
         db::backfill::BackfillJob,
@@ -180,7 +180,7 @@ pub async fn get_all_jobs_by_fusionauth_user_id(
         SELECT
             id,
             link_id,
-            fusionauth_user_id,
+            appwrite_user_id,
             threads_requested_limit,
             total_threads,
             threads_retrieved_count,
@@ -188,11 +188,11 @@ pub async fn get_all_jobs_by_fusionauth_user_id(
             created_at,
             updated_at
         FROM email_backfill_jobs
-        WHERE fusionauth_user_id = $1
+        WHERE appwrite_user_id = $1
         ORDER BY created_at DESC
         LIMIT 100
         "#,
-        fusionauth_user_id
+        appwrite_user_id
     )
     .fetch_all(pool)
     .await?;

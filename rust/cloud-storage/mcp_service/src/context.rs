@@ -30,7 +30,7 @@ use macro_service_urls::{
 };
 use mcp_auth_proxy::{
     domain::service::McpAuthProxyServiceImpl,
-    outbound::{fusionauth::FusionAuthOAuthProvider, redis::RedisInflightAuth},
+    outbound::{appwrite::AppwriteOAuthProvider, redis::RedisInflightAuth},
 };
 use notification::domain::service::{NotificationReaderService, PlatformArnConfig};
 use notification::outbound::repository::DbNotificationRepository;
@@ -322,19 +322,12 @@ async fn build_auth_proxy(
     let mcp_public_url: String = config.mcp_public_url.as_ref().to_owned();
     let mcp_oauth_redirect_uri = format!("{mcp_public_url}/oauth/callback");
 
-    let fusionauth_api_key = LocalOrRemoteSecret::new_from_secret_manager(
-        config.fusionauth_api_key_secret_key.as_ref().to_owned(),
+    let appwrite_api_key = LocalOrRemoteSecret::new_from_secret_manager(
+        config.appwrite_api_key.as_ref().to_owned(),
         secretsmanager_client,
     )
     .await
-    .context("failed to load FusionAuth API key")?;
-
-    let fusionauth_client_secret = LocalOrRemoteSecret::new_from_secret_manager(
-        config.fusionauth_client_secret_key.as_ref().to_owned(),
-        secretsmanager_client,
-    )
-    .await
-    .context("failed to load FusionAuth client secret")?;
+    .context("failed to load Appwrite API key")?;
 
     let google_client_secret = LocalOrRemoteSecret::new_from_secret_manager(
         config.google_client_secret_key.as_ref().to_owned(),
@@ -343,18 +336,16 @@ async fn build_auth_proxy(
     .await
     .context("failed to load Google client secret")?;
 
-    let fusionauth_client = fusionauth::FusionAuthClient::new(
-        config.fusionauth_tenant_id.as_ref().to_owned(),
-        fusionauth_api_key.as_ref().to_owned(),
-        config.fusionauth_client_id.as_ref().to_owned(),
-        fusionauth_client_secret.as_ref().to_owned(),
-        config.fusionauth_base_url.as_ref().to_owned(),
+    let appwrite_client = appwrite::AppwriteClient::new(
+        config.appwrite_project_id.as_ref().to_owned(),
+        appwrite_api_key.as_ref().to_owned(),
+        config.appwrite_base_url.as_ref().to_owned(),
         mcp_oauth_redirect_uri,
         config.google_client_id.as_ref().to_owned(),
         google_client_secret.as_ref().to_owned(),
     );
 
-    let auth_provider = FusionAuthOAuthProvider::new(fusionauth_client)
+    let auth_provider = AppwriteOAuthProvider::new(appwrite_client)
         .await
         .context("failed to initialize MCP auth provider")?;
     let redis_client = redis::Client::open(config.redis_url.as_ref().to_owned())

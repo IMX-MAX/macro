@@ -64,7 +64,7 @@ pub async fn get_simple_message_by_provider_and_link(
 pub async fn get_simple_message(
     pool: &PgPool,
     message_id: &Uuid,
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
 ) -> anyhow::Result<Option<message::SimpleMessage>> {
     // Fetch message without body-related attributes
     let db_message = sqlx::query_as!(
@@ -80,10 +80,10 @@ pub async fn get_simple_message(
             m.headers_jsonb, m.created_at, m.updated_at
         FROM email_messages m
         JOIN email_links l ON m.link_id = l.id
-        WHERE m.id = $1 AND l.fusionauth_user_id = $2
+        WHERE m.id = $1 AND l.appwrite_user_id = $2
         "#,
         message_id,
-        fusionauth_user_id
+        appwrite_user_id
     )
         .fetch_optional(pool)
         .await?;
@@ -101,7 +101,7 @@ pub async fn get_simple_message(
 pub async fn get_simple_messages_batch(
     pool: &PgPool,
     message_ids: &Vec<Uuid>,
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
 ) -> anyhow::Result<Vec<message::SimpleMessage>> {
     if message_ids.is_empty() {
         return Ok(Vec::new());
@@ -120,10 +120,10 @@ pub async fn get_simple_messages_batch(
             m.headers_jsonb, m.created_at, m.updated_at
         FROM email_messages m
         JOIN email_links l ON m.link_id = l.id
-        WHERE m.id = ANY($1) AND l.fusionauth_user_id = $2
+        WHERE m.id = ANY($1) AND l.appwrite_user_id = $2
         "#,
         &message_ids,
-        fusionauth_user_id
+        appwrite_user_id
     )
         .fetch_all(pool)
         .await?;

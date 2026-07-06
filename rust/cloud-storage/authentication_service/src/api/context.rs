@@ -64,7 +64,7 @@ pub(crate) type EntityAccessServiceType = EntityAccessServiceImpl<PgAccessReposi
 pub(crate) struct ApiContext {
     pub db: PgPool,
     pub github_link_service: Arc<GithubLinkServiceType>,
-    pub auth_client: Arc<fusionauth::FusionAuthClient>,
+    pub auth_client: Arc<appwrite::AppwriteClient>,
     pub macro_cache_client: Arc<MacroCache>,
     pub stripe_client: Arc<stripe::Client>,
     pub document_storage_service_client:

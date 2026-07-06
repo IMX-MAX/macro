@@ -12,11 +12,13 @@ use crate::{error::MacroAuthError, macro_api_token::MacroApiToken};
 
 #[derive(Clone)]
 pub struct JwtValidationArgs {
-    audience: Audience,
     issuer: Issuer,
     jwt_secret: LocalOrRemoteSecret<JwtSecretKey>,
     macro_api_token_issuer: MacroApiTokenIssuer,
     macro_api_token_public_key: LocalOrRemoteSecret<MacroApiTokenPublicKey>,
+    /// Audience field kept for backwards compatibility with existing test
+    /// fixtures but is no longer used in Appwrite JWT validation.
+    audience: Audience,
 }
 
 #[derive(Debug, Error)]
@@ -92,25 +94,20 @@ env_var! {
 
 #[derive(serde::Serialize, serde::Deserialize, Eq, PartialEq, Debug, Clone)]
 pub struct MacroAccessToken {
-    /// The audience of the token
-    /// This is the fuisionauth application id
-    pub aud: String,
     /// The expiration time of the token
     pub exp: usize,
-    /// The tenant id of the token
-    pub tid: String,
     /// The issuer of the token
-    /// This is the fuisionauth domain
+    /// This is the Appwrite domain
     pub iss: String,
     /// The email of the user
     pub email: String,
-    /// The fusionauth id of the user
-    pub fusion_user_id: String,
+    /// The Appwrite user ID of the user
+    pub appwrite_user_id: String,
     /// The macro user id of the user
     pub macro_user_id: String,
     /// The organization id for the user if they belong to one
     pub macro_organization_id: Option<i32>,
-    /// The root macro id. If provided, if None, use fusion_user_id
+    /// The root macro id. If provided, if None, use appwrite_user_id
     pub root_macro_id: Option<String>,
 }
 
@@ -127,7 +124,6 @@ pub fn validate_macro_access_token(
     validate_macro_access_token_inner(
         macro_access_token,
         &args.jwt_secret,
-        &args.audience,
         &args.issuer,
     )
 }
@@ -141,7 +137,6 @@ pub fn decode_macro_access_token_allow_expired(
     args: &JwtValidationArgs,
 ) -> Result<MacroUserId<Lowercase<'static>>, MacroAuthError> {
     let mut validation = Validation::new(Algorithm::HS256);
-    validation.set_audience(&[args.audience.as_ref()]);
     validation.set_issuer(&[args.issuer.as_ref()]);
     validation.validate_exp = false;
 
@@ -166,16 +161,12 @@ pub fn decode_macro_access_token_allow_expired(
 fn validate_macro_access_token_inner(
     macro_access_token: &str,
     jwt_secret: &LocalOrRemoteSecret<JwtSecretKey>,
-    audience: &Audience,
     issuer: &Issuer,
 ) -> Result<MacroAccessToken, MacroAuthError> {
-    // Verify and decode the JWT
     let mut validation = Validation::new(Algorithm::HS256);
 
-    validation.set_audience(&[audience.as_ref()]);
     validation.set_issuer(&[issuer.as_ref()]);
 
-    // Attempt to decode the token.
     let decoded_jwt: MacroAccessToken = match decode::<MacroAccessToken>(
         macro_access_token,
         &DecodingKey::from_secret(jwt_secret.as_ref().as_bytes()),
@@ -238,7 +229,7 @@ fn validate_macro_api_token(
     Ok(decoded_jwt)
 }
 
-/// Takes in a token (either a macro-access-token or a macro-api-token) and returns the decoded JWT token.
+/// Takes in a token (either a macro-access-token from Appwrite or a macro-api-token) and returns the decoded JWT token.
 pub fn handler(
     jwt_validation_args: &JwtValidationArgs,
     access_token: &str,
@@ -269,7 +260,6 @@ pub fn handler(
         let decoded_jwt = match validate_macro_access_token_inner(
             access_token,
             &jwt_validation_args.jwt_secret,
-            &jwt_validation_args.audience,
             &jwt_validation_args.issuer,
         ) {
             Ok(decoded_jwt) => decoded_jwt,
@@ -297,13 +287,11 @@ mod tests {
     use super::*;
 
     fn create_test_jwt(
-        audience: &str,
         issuer: &str,
         email: &str,
         jwt_secret: &str,
         time: Option<usize>,
     ) -> String {
-        // Get current timestamp
         let now = time.unwrap_or_else(|| {
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -312,19 +300,17 @@ mod tests {
         });
 
         let claims = MacroAccessToken {
-            aud: audience.to_string(),
-            exp: now + 3600, // Token expires in 1 hour
+            exp: now + 3600,
             iss: issuer.to_string(),
-            tid: "tenant_id".to_string(),
             email: email.to_string(),
-            fusion_user_id: "fusion_testing".to_string(),
+            appwrite_user_id: "appwrite_testing".to_string(),
             macro_user_id: "macro|testing".to_string(),
             macro_organization_id: None,
             root_macro_id: None,
         };
 
         let mut header = jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256);
-        header.kid = Some("fromFusionauth".to_string());
+        header.kid = Some("fromAppwrite".to_string());
         jsonwebtoken::encode(
             &header,
             &claims,
@@ -373,7 +359,7 @@ CwIDAQAB
     fn create_test_macro_api_token_jwt(
         issuer: &str,
         macro_user_id: &str,
-        fusionauth_id: &str,
+        appwrite_user_id: &str,
         organization_id: Option<i32>,
         private_key: &str,
         time: Option<usize>,
@@ -389,7 +375,7 @@ CwIDAQAB
         let claims = MacroApiToken {
             exp: now + 3600, // Token expires in 1 hour
             iss: issuer.to_string(),
-            fusion_user_id: fusionauth_id.to_string(),
+            appwrite_user_id: appwrite_user_id.to_string(),
             macro_user_id: macro_user_id.to_string(),
             macro_organization_id: organization_id,
         };
@@ -405,9 +391,9 @@ CwIDAQAB
     }
 
     #[test]
-    fn test_handler_macro_access_token() -> anyhow::Result<()> {
+    async fn test_handler_macro_access_token() -> anyhow::Result<()> {
         let jwt_validation_args = JwtValidationArgs {
-            audience: Audience::new_testing("test_audience"),
+            audience: Audience::new_testing(""),
             issuer: Issuer::new_testing("test.macro.com"),
             jwt_secret: LocalOrRemoteSecret::Local(JwtSecretKey::new_testing("super_secret_key")),
             macro_api_token_public_key: LocalOrRemoteSecret::Local(
@@ -417,7 +403,6 @@ CwIDAQAB
         };
 
         let token = create_test_jwt(
-            "test_audience",
             "test.macro.com",
             "test@macro.com",
             "super_secret_key",
@@ -431,7 +416,7 @@ CwIDAQAB
             _ => panic!("expected macro-access-token"),
         };
 
-        assert_eq!(result.aud, "test_audience");
+        assert_eq!(result.iss, "test.macro.com");
 
         Ok(())
     }
@@ -451,7 +436,7 @@ CwIDAQAB
         let token = create_test_macro_api_token_jwt(
             "test.macro.com",
             "macro|test@macro.com",
-            "fusionauth_user_id",
+            "appwrite_user_id",
             None,
             PRIVATE_KEY,
             None,
@@ -464,7 +449,7 @@ CwIDAQAB
             _ => panic!("expected macro-api-token"),
         };
 
-        assert!(!result.fusion_user_id.is_empty());
+        assert!(!result.appwrite_user_id.is_empty());
 
         Ok(())
     }
@@ -482,18 +467,15 @@ CwIDAQAB
         };
 
         let token = create_test_jwt(
-            "test_audience",
             "test.macro.com",
             "test@macro.com",
             "super_secret_key",
             None,
         );
 
-        // Make jwt here using jsonwebtoken crate
         let result = validate_macro_access_token_inner(
             &token,
             &jwt_validation_args.jwt_secret,
-            &jwt_validation_args.audience,
             &jwt_validation_args.issuer,
         )?;
 
@@ -503,44 +485,9 @@ CwIDAQAB
     }
 
     #[test]
-    fn test_validate_macro_access_token_jwt_token_invalid_audience() -> anyhow::Result<()> {
-        let jwt_validation_args = JwtValidationArgs {
-            audience: Audience::new_testing("test_audience"),
-            issuer: Issuer::new_testing("test.macro.com"),
-            jwt_secret: LocalOrRemoteSecret::Local(JwtSecretKey::new_testing("super_secret_key")),
-            macro_api_token_public_key: LocalOrRemoteSecret::Local(
-                MacroApiTokenPublicKey::new_testing(""),
-            ),
-            macro_api_token_issuer: MacroApiTokenIssuer::new_testing(""),
-        };
-
-        let token = create_test_jwt(
-            "bad",
-            "test.macro.com",
-            "test@macro.com",
-            "super_secret_key",
-            None,
-        );
-
-        // Make jwt here using jsonwebtoken crate
-        let result = validate_macro_access_token_inner(
-            &token,
-            &jwt_validation_args.jwt_secret,
-            &jwt_validation_args.audience,
-            &jwt_validation_args.issuer,
-        )
-        .err()
-        .context("expected error")?;
-
-        assert_eq!(result.to_string(), "jwt validation failed: InvalidAudience");
-
-        Ok(())
-    }
-
-    #[test]
     fn test_validate_macro_access_token_jwt_token_invalid_issuer() -> anyhow::Result<()> {
         let jwt_validation_args = JwtValidationArgs {
-            audience: Audience::new_testing("test_audience"),
+            audience: Audience::new_testing(""),
             issuer: Issuer::new_testing("test.macro.com"),
             jwt_secret: LocalOrRemoteSecret::Local(JwtSecretKey::new_testing("super_secret_key")),
             macro_api_token_public_key: LocalOrRemoteSecret::Local(
@@ -550,7 +497,6 @@ CwIDAQAB
         };
 
         let token = create_test_jwt(
-            "test_audience",
             "bad.macro.com",
             "test@macro.com",
             "super_secret_key",
@@ -561,7 +507,6 @@ CwIDAQAB
         let result = validate_macro_access_token_inner(
             &token,
             &jwt_validation_args.jwt_secret,
-            &jwt_validation_args.audience,
             &jwt_validation_args.issuer,
         )
         .err()
@@ -585,8 +530,7 @@ CwIDAQAB
         };
 
         let token = create_test_jwt(
-            "test_audience",
-            "bad.macro.com",
+            "test.macro.com",
             "test@macro.com",
             "super_secret_key",
             Some(
@@ -602,7 +546,6 @@ CwIDAQAB
         let result = validate_macro_access_token_inner(
             &token,
             &jwt_validation_args.jwt_secret,
-            &jwt_validation_args.audience,
             &jwt_validation_args.issuer,
         )
         .err()
@@ -628,7 +571,7 @@ CwIDAQAB
         let token = create_test_macro_api_token_jwt(
             "test.macro.com",
             "macro|test@macro.com",
-            "fusionauth_user_id",
+            "appwrite_user_id",
             None,
             PRIVATE_KEY,
             None,
@@ -661,7 +604,7 @@ CwIDAQAB
         let token = create_test_macro_api_token_jwt(
             "bad.macro.com",
             "macro|test@macro.com",
-            "fusionauth_user_id",
+            "appwrite_user_id",
             None,
             PRIVATE_KEY,
             None,
@@ -696,7 +639,7 @@ CwIDAQAB
         let token = create_test_macro_api_token_jwt(
             "test.macro.com",
             "macro|test@macro.com",
-            "fusionauth_user_id",
+            "appwrite_user_id",
             None,
             PRIVATE_KEY,
             Some(

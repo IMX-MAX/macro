@@ -10,7 +10,7 @@ default = ["axum", "inbound", "link", "outbound", "ports", "sync"]
 inbound = ["axum", "ports"]
 link = ["dep:entity_access", "dep:foreign_entity", "ports"]
 outbound = [
-  "dep:fusionauth",
+  "dep:appwrite",
   "dep:redis",
   "dep:reqwest",
   "dep:sqlx",
@@ -63,7 +63,7 @@ tracing = { workspace = true }
 urlencoding = { workspace = true, optional = true }
 uuid = { workspace = true }
 
-fusionauth = { path = "../fusionauth", optional = true }
+appwrite = { path = "../appwrite", optional = true }
 macro_user_id = { path = "../macro_user_id" }
 macro_uuid = { path = "../macro_uuid" }
 redis = { workspace = true, features = ["aio", "tokio-comp"], optional = true }

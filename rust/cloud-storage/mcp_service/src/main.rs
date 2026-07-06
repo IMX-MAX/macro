@@ -2,7 +2,7 @@
 //!
 //! This binary spins up a Streamable HTTP MCP server exposing the same
 //! tools that are available in the DCS chat/stream API, with OAuth 2.1
-//! authentication backed by FusionAuth.
+//! authentication backed by Appwrite.
 
 mod config;
 mod context;

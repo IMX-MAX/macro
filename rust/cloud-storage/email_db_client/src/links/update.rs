@@ -4,22 +4,22 @@ use sqlx::types::Uuid;
 #[cfg(test)]
 mod test;
 
-/// Re-homes a link's `fusionauth_user_id`. Used after a shared mailbox's Google grant is
+/// Re-homes a link's `appwrite_user_id`. Used after a shared mailbox's Google grant is
 /// relocated onto a dedicated FusionAuth user so token resolution follows it there.
 #[tracing::instrument(skip(pool), err)]
-pub async fn update_link_fusionauth_user_id(
+pub async fn update_link_appwrite_user_id(
     pool: &PgPool,
     link_id: Uuid,
-    fusionauth_user_id: &str,
+    appwrite_user_id: &str,
 ) -> anyhow::Result<()> {
     let result = sqlx::query!(
         r#"
         UPDATE email_links
-        SET fusionauth_user_id = $2, updated_at = NOW()
+        SET appwrite_user_id = $2, updated_at = NOW()
         WHERE id = $1
         "#,
         link_id,
-        fusionauth_user_id,
+        appwrite_user_id,
     )
     .execute(pool)
     .await?;

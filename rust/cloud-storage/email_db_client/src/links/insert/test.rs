@@ -6,7 +6,7 @@ use models_email::email::service::link::{Link, UserProvider};
 use sqlx::{Pool, Postgres};
 
 /// Mirrors the self-link bootstrap write: the row is owned by the child's macro_id while
-/// the OAuth grant (fusionauth_user_id) lives under the primary's fusion id. Exercises the
+/// the OAuth grant (appwrite_user_id) lives under the primary's fusion id. Exercises the
 /// `&mut PgConnection` path so the link, its default settings, and the gmail history all
 /// commit atomically within one transaction.
 #[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
@@ -20,7 +20,7 @@ async fn upsert_link_in_transaction_persists_divergent_ids(
     let link = Link {
         id: macro_uuid::generate_uuid_v7(),
         macro_id: MacroUserIdStr::try_from(child_macro_id.to_string())?,
-        fusionauth_user_id: primary_fusion_id.to_string(),
+        appwrite_user_id: primary_fusion_id.to_string(),
         email_address: EmailStr::try_from(child_email.to_string())?,
         provider: UserProvider::Gmail,
         is_sync_active: true,
@@ -45,13 +45,13 @@ async fn upsert_link_in_transaction_persists_divergent_ids(
     tx.commit().await?;
 
     let row = sqlx::query!(
-        r#"SELECT macro_id, fusionauth_user_id FROM email_links WHERE id = $1"#,
+        r#"SELECT macro_id, appwrite_user_id FROM email_links WHERE id = $1"#,
         inserted.id,
     )
     .fetch_one(&pool)
     .await?;
     assert_eq!(row.macro_id, child_macro_id);
-    assert_eq!(row.fusionauth_user_id, primary_fusion_id);
+    assert_eq!(row.appwrite_user_id, primary_fusion_id);
 
     assert_eq!(
         crate::histories::fetch_history_id_for_link(&pool, child_email, UserProvider::Gmail)

@@ -63,17 +63,17 @@ pub async fn handler(
     };
 
     let user_profile =
-        macro_db_client::user::get::get_user_profile_by_fusionauth_user_id_and_email(
+        macro_db_client::user::get::get_user_profile_by_appwrite_user_id_and_email(
             &db,
-            &user_context.fusion_user_id,
+            &user_context.appwrite_user_id,
             &email,
         )
         .await
         .map_err(|e| {
-            tracing::error!(error=?e, "unable to get user profile by fusionauth user id and email");
+            tracing::error!(error=?e, "unable to get user profile by appwrite user id and email");
             (
                 StatusCode::INTERNAL_SERVER_ERROR,
-                "unable to get user profile by fusionauth user id and email",
+                "unable to get user profile by appwrite user id and email",
             )
                 .into_response()
         })?;
@@ -89,7 +89,7 @@ pub async fn handler(
     let macro_api_token =
         macro_auth::macro_api_token::encode_macro_api_token(EncodeMacroApiTokenArgs {
             macro_user_id,
-            fusionauth_id: user_context.fusion_user_id.clone(),
+            appwrite_user_id: user_context.appwrite_user_id.clone(),
             organization_id, // TOOD: get from user profile
             issuer: macro_api_token_context.issuer.to_string(),
             private_key: macro_api_token_context

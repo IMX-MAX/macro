@@ -14,13 +14,13 @@ inbound = [
   "dep:tower",
   "dep:tower-http",
 ]
-outbound = ["dep:fusionauth"]
+outbound = ["dep:appwrite"]
 
 [dependencies]
 anyhow = { workspace = true }
 axum = { workspace = true, features = ["tower-log"], optional = true }
 base64 = { workspace = true }
-fusionauth = { path = "../fusionauth", optional = true }
+appwrite = { path = "../appwrite", optional = true }
 macro_auth = { path = "../macro_auth", optional = true }
 macro_user_id = { path = "../macro_user_id", optional = true }
 redis = { workspace = true, features = ["aio", "tokio-comp"] }
