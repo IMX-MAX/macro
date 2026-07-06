@@ -1,5 +1,6 @@
 import AnthropicIcon from '@core/component/AI/assets/anthropic.svg';
 import OpenAiIcon from '@core/component/AI/assets/openai.svg';
+import { USE_VERCEL_BACKEND } from '@core/constant/vercelBackend';
 
 /**
  * Frontend-owned set of model ids. These are the `provider/model` ids the
@@ -14,12 +15,36 @@ export const Model = {
   sonnet46: 'anthropic/claude-sonnet-4-6',
   gpt55: 'openai/gpt-5.5',
   gpt5Mini: 'openai/gpt-5-mini',
+  mistralLarge: 'mistral/mistral-large-latest',
+  mistralMedium: 'mistral/mistral-medium-latest',
+  mistralSmall: 'mistral/mistral-small-latest',
+  codestral: 'mistral/codestral-latest',
 } as const;
 
 // `Model` is both a value (the const above) and a type (the union of api ids).
 export type Model = (typeof Model)[keyof typeof Model];
 /** Alias kept for existing call sites. */
 export type TModel = Model;
+
+const VERCEL_MODELS: readonly TModel[] = [
+  Model.mistralLarge,
+  Model.mistralMedium,
+  Model.mistralSmall,
+  Model.codestral,
+];
+
+const CLOUD_MODELS: readonly TModel[] = [
+  Model.opus48,
+  Model.haiku45,
+  Model.sonnet46,
+  Model.gpt55,
+  Model.gpt5Mini,
+];
+
+/** Models exposed in the UI for the active backend. */
+export const ACTIVE_MODELS: readonly TModel[] = USE_VERCEL_BACKEND
+  ? VERCEL_MODELS
+  : CLOUD_MODELS;
 
 type ExhaustiveMap = {
   [K in TModel]: any;
@@ -31,6 +56,10 @@ export const MODEL_PRETTYNAME: ExhaustiveMap = {
   'anthropic/claude-sonnet-4-6': 'Sonnet 4.6',
   'openai/gpt-5.5': 'GPT-5.5',
   'openai/gpt-5-mini': 'GPT-5 mini',
+  'mistral/mistral-large-latest': 'Mistral Large',
+  'mistral/mistral-medium-latest': 'Mistral Medium',
+  'mistral/mistral-small-latest': 'Mistral Small',
+  'mistral/codestral-latest': 'Codestral',
 } as const;
 
 export const MODEL_PROVIDER_ICON: ExhaustiveMap = {
@@ -39,20 +68,28 @@ export const MODEL_PROVIDER_ICON: ExhaustiveMap = {
   'anthropic/claude-sonnet-4-6': AnthropicIcon,
   'openai/gpt-5.5': OpenAiIcon,
   'openai/gpt-5-mini': OpenAiIcon,
+  'mistral/mistral-large-latest': OpenAiIcon,
+  'mistral/mistral-medium-latest': OpenAiIcon,
+  'mistral/mistral-small-latest': OpenAiIcon,
+  'mistral/codestral-latest': OpenAiIcon,
 };
 
 /** Default model for paid users. */
-export const DEFAULT_MODEL: TModel = Model.opus48;
+export const DEFAULT_MODEL: TModel = USE_VERCEL_BACKEND
+  ? Model.mistralLarge
+  : Model.opus48;
 
 /**
  * Default model for free users. Free users aren't entitled to the premium
  * "smart" models (which the backend rejects with a 403), so they start on the
  * fast model instead of Opus.
  */
-export const FREE_DEFAULT_MODEL: TModel = Model.haiku45;
+export const FREE_DEFAULT_MODEL: TModel = USE_VERCEL_BACKEND
+  ? Model.mistralSmall
+  : Model.haiku45;
 
-/** Models a paid user may select — the full set. */
-export const PAID_MODELS: readonly TModel[] = Object.values(Model);
+/** Models a paid user may select — the full set for the active backend. */
+export const PAID_MODELS: readonly TModel[] = ACTIVE_MODELS;
 
 /**
  * Models a free user may select. Free users only get the fast model
@@ -79,6 +116,10 @@ export const MODEL_PROVIDER: ExhaustiveMap = {
   'anthropic/claude-sonnet-4-6': 'anthropic',
   'openai/gpt-5.5': 'openai',
   'openai/gpt-5-mini': 'openai',
+  'mistral/mistral-large-latest': 'mistral',
+  'mistral/mistral-medium-latest': 'mistral',
+  'mistral/mistral-small-latest': 'mistral',
+  'mistral/codestral-latest': 'mistral',
 } as const;
 
 /** Options for {@link alternateProviderModel}. */
@@ -116,6 +157,6 @@ export function alternateProviderModel(
   const pool =
     candidates && candidates.length > 0
       ? candidates
-      : (Object.values(Model) as readonly TModel[]);
+      : ACTIVE_MODELS;
   return pool.find((id) => !excluded.has(MODEL_PROVIDER[id]));
 }

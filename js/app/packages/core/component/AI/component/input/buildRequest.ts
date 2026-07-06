@@ -3,6 +3,8 @@ import { analytics } from '@app/lib/analytics';
 import { DEFAULT_MODEL } from '@core/component/AI/constant';
 import { useAdditionalInstructions } from '@core/component/AI/constant/prompts';
 import type { Attachment, Model, ToolSet } from '@core/component/AI/types';
+import { USE_VERCEL_BACKEND } from '@core/constant/vercelBackend';
+import { sendVercelStreamChatMessage } from '@core/lib/vercel-stream';
 import { isPaymentError } from '@core/util/handlePaymentError';
 
 import { cognitionApiServiceClient } from '@service-cognition/client';
@@ -37,14 +39,33 @@ export function useSendChatMessage() {
     const dashboard = displayResultsInstructions();
     const merged = base ? `${base}\n\n${dashboard}` : dashboard;
 
-    const response = await cognitionApiServiceClient.sendStreamChatMessage({
+    const requestBody = {
       content,
       model: model ?? DEFAULT_MODEL,
       chat_id: chatId,
       attachments: attachments.length > 0 ? attachments : undefined,
       toolset,
       additional_instructions: merged,
-    });
+    };
+
+    if (USE_VERCEL_BACKEND) {
+      const result = await sendVercelStreamChatMessage(requestBody);
+      if ('error' in result) {
+        return { error: true };
+      }
+
+      analytics.track('ai_message_sent', {
+        model: model ?? DEFAULT_MODEL,
+        attachmentCount: attachments.length,
+      });
+
+      return {
+        chat_id: result.chat_id,
+        stream: result.stream,
+      };
+    }
+
+    const response = await cognitionApiServiceClient.sendStreamChatMessage(requestBody);
 
     if (isPaymentError(response)) {
       return { error: true, paymentError: true };

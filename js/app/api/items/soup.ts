@@ -14,7 +14,7 @@ import {
 } from '../_lib/responses.js';
 
 /**
- * POST /api/items/soup — simplified home feed (documents only for now).
+ * POST /api/items/soup — simplified home feed (documents + chats).
  * Returns an empty page shape the frontend can render without channels/email.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -28,18 +28,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const user = await requireAuth(req);
     const { databases } = createAdminClient();
 
-    const result = await databases.listDocuments(
-      APPWRITE_DATABASE_ID,
-      COLLECTIONS.documents,
-      [
+    const [documentsResult, chatsResult] = await Promise.all([
+      databases.listDocuments(APPWRITE_DATABASE_ID, COLLECTIONS.documents, [
         Query.equal('ownerId', user.id),
         Query.isNull('deletedAt'),
         Query.orderDesc('$updatedAt'),
         Query.limit(50),
-      ]
-    );
+      ]),
+      databases.listDocuments(APPWRITE_DATABASE_ID, COLLECTIONS.chats, [
+        Query.equal('userId', user.id),
+        Query.isNull('deletedAt'),
+        Query.orderDesc('$updatedAt'),
+        Query.limit(50),
+      ]),
+    ]);
 
-    const items = result.documents.map((doc) => ({
+    const documentItems = documentsResult.documents.map((doc) => ({
       id: doc.$id,
       name: doc.name,
       entityType: 'Document',
@@ -47,6 +51,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       updatedAt: doc.$updatedAt,
       owner: doc.ownerId,
     }));
+
+    const chatItems = chatsResult.documents.map((chat) => ({
+      id: chat.$id,
+      name: chat.name,
+      entityType: 'Chat',
+      fileType: 'chat',
+      updatedAt: chat.$updatedAt,
+      owner: chat.userId,
+    }));
+
+    const items = [...documentItems, ...chatItems].sort(
+      (a, b) =>
+        new Date(String(b.updatedAt)).getTime() -
+        new Date(String(a.updatedAt)).getTime()
+    );
 
     return json(res, 200, {
       items,

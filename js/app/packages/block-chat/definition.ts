@@ -1,5 +1,5 @@
 import { defineBlock, type ExtractLoadType, LoadErrors } from '@core/block';
-import { Model } from '@core/component/AI/constant/model';
+import { ACTIVE_MODELS } from '@core/component/AI/constant/model';
 import { cognitionApiServiceClient } from '@service-cognition/client';
 import type { Entity } from '@service-cognition/generated/schemas/entity';
 import type { DocumentMetadata } from '@service-storage/generated/schemas/documentMetadata';
@@ -38,7 +38,7 @@ export const definition = defineBlock({
 
       return ok({
         ...chat,
-        allModels: Object.values(Model),
+        allModels: [...ACTIVE_MODELS],
         documentMetadata: {
           documentId: chat.chat.id,
           documentName: chat.chat.name,

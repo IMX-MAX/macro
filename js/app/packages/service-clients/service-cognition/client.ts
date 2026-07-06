@@ -1,4 +1,6 @@
 import { SERVER_HOSTS } from '@core/constant/servers';
+import { USE_VERCEL_BACKEND } from '@core/constant/vercelBackend';
+import { drainVercelStreamChatMessage } from '@core/lib/vercel-stream';
 import { setCachedInputStore } from '@core/store/cacheChatInput';
 import { cache } from '@core/util/cache';
 import {
@@ -301,6 +303,18 @@ export const cognitionApiServiceClient = {
 
   /** Send a chat message via HTTP stream API. Response chunks arrive via connection_gateway. */
   async sendStreamChatMessage(args: HttpSendChatMessageRequest) {
+    if (USE_VERCEL_BACKEND) {
+      const meta = await drainVercelStreamChatMessage(args);
+      if (!meta) {
+        return err([{ code: 'HTTP_ERROR', message: 'Chat stream failed' }]);
+      }
+      return ok({
+        chat_id: meta.chat_id,
+        message_id: meta.message_id,
+        stream_id: meta.stream_id,
+      });
+    }
+
     return (
       await dcsFetch<SendChatMessageResponse>(`/stream/chat/message`, {
         method: 'POST',
@@ -384,7 +398,7 @@ export const cognitionApiServiceClient = {
 
 export async function generateTitle(text: string): Promise<string | undefined> {
   const result = await dcsCompletion({
-    model: 'gpt-4o-mini',
+    model: USE_VERCEL_BACKEND ? 'mistral/mistral-small-latest' : 'gpt-4o-mini',
     messages: [
       {
         role: 'user',
@@ -412,13 +426,22 @@ export async function dcsCompletion(
     ResultError<FetchWithTokenErrorCode | DcsCompletionErrorCode>[]
   >
 > {
+  const payload = { ...body, stream: false as const };
+
+  if (USE_VERCEL_BACKEND) {
+    return fetchWithToken<OpenAI.ChatCompletion>(`${dcsHost}/chat/completions`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
   let response: Response;
   try {
     response = await platformFetch(`${dcsHost}/chat/completions`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...body, stream: false }),
+      body: JSON.stringify(payload),
     });
   } catch {
     return err([

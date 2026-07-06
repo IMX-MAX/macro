@@ -23,6 +23,8 @@ export const COLLECTIONS = {
   channels: 'channels',
   channelMembers: 'channel_members',
   messages: 'messages',
+  chats: 'chats',
+  chatMessages: 'chat_messages',
 } as const;
 
 function requireEnv(name: string): string {

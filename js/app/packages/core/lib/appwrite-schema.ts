@@ -28,6 +28,10 @@ export const COLLECTIONS = {
   channelMembers: 'channel_members',
   /** Messages (Phase 2). */
   messages: 'messages',
+  /** AI chat sessions. */
+  chats: 'chats',
+  /** Messages within an AI chat. */
+  chatMessages: 'chat_messages',
 } as const;
 
 export type CollectionId = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];
@@ -142,5 +146,27 @@ export const COLLECTION_SCHEMAS = {
       { key: 'deletedAt', type: 'string', size: 64, required: false },
     ],
     indexes: [{ key: 'idx_channelId', type: 'key', attributes: ['channelId'] }],
+  },
+  [COLLECTIONS.chats]: {
+    name: 'Chats',
+    attributes: [
+      { key: 'userId', type: 'string', size: 64, required: true },
+      { key: 'name', type: 'string', size: 512, required: true },
+      { key: 'model', type: 'string', size: 128, required: false },
+      { key: 'projectId', type: 'string', size: 64, required: false },
+      { key: 'deletedAt', type: 'string', size: 64, required: false },
+    ],
+    indexes: [{ key: 'idx_userId', type: 'key', attributes: ['userId'] }],
+  },
+  [COLLECTIONS.chatMessages]: {
+    name: 'Chat Messages',
+    attributes: [
+      { key: 'chatId', type: 'string', size: 64, required: true },
+      { key: 'role', type: 'string', size: 16, required: true },
+      { key: 'content', type: 'string', size: 500000, required: true },
+      { key: 'attachments', type: 'string', size: 10000, required: false },
+      { key: 'streamId', type: 'string', size: 64, required: false },
+    ],
+    indexes: [{ key: 'idx_chatId', type: 'key', attributes: ['chatId'] }],
   },
 } as const;
