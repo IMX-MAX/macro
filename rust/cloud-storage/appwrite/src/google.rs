@@ -28,6 +28,6 @@ impl<'a> GoogleOAuthProvider<'a> {
 
         self.client
             .construct_oauth2_authorize_url::<String>(success_url, failure_url, Some(state.to_string()))
-            .map_err(AppwriteClientError::OAuthError)
+            .map_err(|e| AppwriteClientError::OAuthError(e.to_string()))
     }
 }

@@ -37,6 +37,7 @@ aws-sdk-s3 = { workspace = true }
 aws-sdk-secretsmanager = { workspace = true }
 aws-sdk-sns = { workspace = true }
 aws-sdk-sqs = { workspace = true }
+appwrite = { path = "../appwrite" }
 axum = { workspace = true, features = ["macros", "multipart", "tower-log"] }
 axum-extra = { workspace = true }
 base64 = { workspace = true }

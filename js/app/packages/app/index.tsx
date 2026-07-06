@@ -5,6 +5,7 @@ import '@fontsource-variable/playfair-display';
 // SolidDevtools retains disposed memos, causes memory leak
 // import 'solid-devtools';
 import { initializeLexical } from '@core/component/LexicalMarkdown/init';
+import { client as appwriteClient } from '@core/lib/appwrite';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { getPlatform, isTauri } from '@core/util/platform';
 import { platformFetch } from '@core/util/platformFetch';
@@ -97,6 +98,12 @@ const renderApp = () => {
 
 function main() {
   console.log('App Version ', import.meta.env.__APP_VERSION__);
+
+  // Verify Appwrite (Vela) connectivity on startup.
+  appwriteClient
+    .ping()
+    .then(() => console.log('[Appwrite] ping succeeded — connected to Vela'))
+    .catch((error) => console.error('[Appwrite] ping failed', error));
 
   // during `vite dev` (but not dev builds), don't inject analytics/observability
   if (!import.meta.hot) {
